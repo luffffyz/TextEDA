@@ -10,7 +10,7 @@ Public exports for this workspace package. This is implementation navigation, no
 
 | Import path | Source | Named exports |
 |---|---|---:|
-| <code>@texteda/core</code> | [packages/core/src/index.ts](../../../packages/core/src/index.ts) | 154 |
+| <code>@texteda/core</code> | [packages/core/src/index.ts](../../../packages/core/src/index.ts) | 156 |
 | <code>@texteda/core/fill</code> | [packages/core/src/fill/index.ts](../../../packages/core/src/fill/index.ts) | 32 |
 | <code>@texteda/core/font</code> | [packages/core/src/font/index.ts](../../../packages/core/src/font/index.ts) | 9 |
 | <code>@texteda/core/image</code> | [packages/core/src/image.ts](../../../packages/core/src/image.ts) | 9 |
@@ -21,6 +21,7 @@ Source module: [packages/core/src/index.ts](../../../packages/core/src/index.ts)
 
 | Export | Kind | Signature / type | Summary | Declaration |
 |---|---|---|---|---|
+| <code>AnalysisDocument</code> | interface | <code>AnalysisDocument</code> | A Markdown analysis report supplied by the CLI layer. | [packages/core/src/design/analysis.ts#L4](../../../packages/core/src/design/analysis.ts#L4) |
 | <code>BindingFacts</code> | interface | <code>BindingFacts</code> | Facts for checking one project root against all of its physical PCB implementations. | [packages/core/src/binding/checks.ts#L61](../../../packages/core/src/binding/checks.ts#L61) |
 | <code>BoardImage</code> | interface | <code>BoardImage</code> | The whole board: one image per output layer, plus its drills. | [packages/core/src/image.ts#L51](../../../packages/core/src/image.ts#L51) |
 | <code>BoardImageFacts</code> | interface | <code>BoardImageFacts</code> | — | [packages/core/src/board-image.ts#L42](../../../packages/core/src/board-image.ts#L42) |
@@ -122,8 +123,9 @@ Source module: [packages/core/src/index.ts](../../../packages/core/src/index.ts)
 | <code>boxesOverlap</code> | function | <code>(a: ReadabilityBox, b: ReadabilityBox): boolean</code> | Open boxes overlap only when they share area, not when they touch. | [packages/core/src/view/geometry.ts#L87](../../../packages/core/src/view/geometry.ts#L87) |
 | <code>buildBomLines</code> | function | <code>(facts: ProcurementFacts): BomLine[]</code> | Build the board's BOM (`spec/procurement.md` §5). Three kinds of row: a part the design names, a generic line with a selection, and a generic line without one. The row key is th… | [packages/core/src/procurement/rules.ts#L517](../../../packages/core/src/procurement/rules.ts#L517) |
 | <code>buildObstacles</code> | function | <code>(facts: ObstacleFacts): FillObstacle[]</code> | Every piece of copper on the board, in board coordinates. Order is stable (pads in placement order, then traces, vias and physical items in drawing order) so two runs over the s… | [packages/core/src/fill/obstacles.ts#L242](../../../packages/core/src/fill/obstacles.ts#L242) |
+| <code>checkAnalyses</code> | function | <code>(documents: readonly AnalysisDocument[], currentHash: string): Diagnostic[]</code> | Check analysis report headers and compare their recorded design hash with the current project hash. | [packages/core/src/design/analysis.ts#L29](../../../packages/core/src/design/analysis.ts#L29) |
 | <code>checkBinding</code> | function | <code>(facts: BindingFacts): Diagnostic[]</code> | Run project ownership, interconnect, and per-PCB binding checks. | [packages/core/src/binding/checks.ts#L300](../../../packages/core/src/binding/checks.ts#L300) |
-| <code>checkConnectivity</code> | function | <code>(facts: ConnectivityFacts): Diagnostic[]</code> | Run the connectivity rules, return diagnostics (in deterministic order: net-level first, then pin-level). Rules come from `spec/teda.md` §7.2 and §11, rule 4: - A single-member … | [packages/core/src/erc/connectivity.ts#L87](../../../packages/core/src/erc/connectivity.ts#L87) |
+| <code>checkConnectivity</code> | function | <code>(facts: ConnectivityFacts): Diagnostic[]</code> | Run the connectivity rules, return diagnostics (in deterministic order: net-level first, then pin-level). Rules come from `spec/teda.md` §7.2 and §11, rule 4: - A single-member … | [packages/core/src/erc/connectivity.ts#L83](../../../packages/core/src/erc/connectivity.ts#L83) |
 | <code>checkConstraintAgreement</code> | function | <code>(facts: ConstraintFacts): Diagnostic[]</code> | Compare the declarations each net carries. Only the two facts a net states once are spoken about: its window (`voltage`) and its current limit (`current`). A `power` constraint … | [packages/core/src/design/constraints.ts#L52](../../../packages/core/src/design/constraints.ts#L52) |
 | <code>checkCopperCoverage</code> | function | <code>(facts: CopperFacts): Diagnostic[]</code> | Report every `connect` pair that no chain of copper reaches (ADR-0020 D1). One diagnostic per declared pair, at `warning` severity (D5): a layout is a work in progress, and a ch… | [packages/core/src/binding/copper.ts#L264](../../../packages/core/src/binding/copper.ts#L264) |
 | <code>checkCurrentRatings</code> | function | <code>(facts: CurrentFacts): CurrentReport</code> | Compare every pin requirement with what the part it names is rated for. One diagnostic per part that is rated below the requirement, and one `note` naming how many parts were no… | [packages/core/src/design/current.ts#L99](../../../packages/core/src/design/current.ts#L99) |

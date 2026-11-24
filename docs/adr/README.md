@@ -10,7 +10,7 @@ One flat counter, handed out in the order the records are written, starting at
 `0001`. A number names one record and nothing else: what a record is about is said by
 its folder, not by its number. A number is **never changed and never reused** — a link
 to `ADR-0006` names the same decision forever — so a new record takes the next free
-number and disturbs nothing that already exists. The next free number is `0082`.
+number and disturbs nothing that already exists. The next free number is `0083`.
 The sequence is not contiguous; gaps are normal.
 
 ## Retired
@@ -37,6 +37,49 @@ that was meant for it, and by nothing else.
 
 | Number | Reserved for |
 |---|---|
+
+
+## Navigation views
+
+The topic folders are the primary filing location. The views below are navigation only:
+they provide reading paths and relationships without becoming a second authority for any
+decision. Use the linked ADR itself for the rule, scope, rationale and current wording.
+
+### Start here
+
+- **Repository foundations**: [ADR-0001](01-language/0001-fact-layer-has-no-expressions.md), [ADR-0002](01-language/0002-one-language-version-number.md), [ADR-0005](02-ir/0005-ir-representation.md), [ADR-0006](02-ir/0006-ir-shards-and-hashes.md), [ADR-0041](10-process/0041-documentation-has-one-authority-per-fact.md).
+- **Project shape**: [ADR-0069](03-project/0069-project-level-logical-root-and-physical-board-mapping.md), [ADR-0070](03-project/0070-module-definitions-live-under-the-schematic-tree.md).
+- **Logical schematic**: [ADR-0013](04-schematic/0013-modules-compose-boards.md), [ADR-0014](04-schematic/0014-connectivity-has-one-authority.md), [ADR-0015](04-schematic/0015-flattening-and-the-net-set.md), [ADR-0082](04-schematic/0082-external-power-is-an-explicit-root-port-fact.md).
+- **Physical board**: [ADR-0016](05-pcb/0016-agent-first-pcb-description.md), [ADR-0017](05-pcb/0017-layout-and-routing-are-agent-driven.md), [ADR-0020](05-pcb/0020-connect-pairs-need-copper.md).
+- **View and review**: [ADR-0035](09-view/0035-the-view-layer-is-a-drawing.md), [ADR-0036](09-view/0036-our-own-reference-renderer.md), [ADR-0056](09-view/0056-the-review-app-has-one-interaction-surface.md).
+- **Agent surface**: [ADR-0038](10-process/0038-implementation-stack-and-agent-entry.md), [ADR-0044](10-process/0044-the-agent-surface-is-a-set-of-verbs.md), [ADR-0045](10-process/0045-the-mcp-server-is-a-slice-we-write-ourselves.md).
+
+### Current contract by implementation layer
+
+These are entry points, not exhaustive ownership lists. Follow each record's `Related` links for the supporting decisions.
+
+| Layer | Start with | Supporting areas |
+|---|---|---|
+| PRJ — project structure and ownership | [ADR-0069](03-project/0069-project-level-logical-root-and-physical-board-mapping.md) | [ADR-0008](03-project/0008-project-tree-has-owners.md), [ADR-0070](03-project/0070-module-definitions-live-under-the-schematic-tree.md), [ADR-0010](03-project/0010-instance-identity-is-a-uid.md) |
+| S0 — logical schematic | [ADR-0014](04-schematic/0014-connectivity-has-one-authority.md) | [ADR-0013](04-schematic/0013-modules-compose-boards.md), [ADR-0015](04-schematic/0015-flattening-and-the-net-set.md), [ADR-0082](04-schematic/0082-external-power-is-an-explicit-root-port-fact.md) |
+| S1 — schematic view and review | [ADR-0035](09-view/0035-the-view-layer-is-a-drawing.md) | [ADR-0036](09-view/0036-our-own-reference-renderer.md), [ADR-0056](09-view/0056-the-review-app-has-one-interaction-surface.md), [ADR-0074](09-view/0074-the-lattice-binds-what-must-reach-each-other.md) |
+| B0 — physical PCB | [ADR-0016](05-pcb/0016-agent-first-pcb-description.md) | [ADR-0017](05-pcb/0017-layout-and-routing-are-agent-driven.md), [ADR-0018](05-pcb/0018-copper-fill-uses-a-geometry-kernel.md), [ADR-0020](05-pcb/0020-connect-pairs-need-copper.md), [ADR-0081](05-pcb/0081-rail-current-is-a-pcb-rule.md) |
+| M0 — manufacturing and procurement | [ADR-0021](06-manufacturing/0021-the-manufacturing-output-path.md) | [ADR-0022](06-manufacturing/0022-jlc-prototype-delivery.md), [ADR-0023](06-manufacturing/0023-the-output-package-carries-its-provenance.md), [ADR-0029](07-devices/0029-the-procurement-layer.md) |
+| Cross-cutting language and IR | [ADR-0002](01-language/0002-one-language-version-number.md) | [ADR-0003](01-language/0003-diagnostic-error-codes.md), [ADR-0004](01-language/0004-source-spans.md), [ADR-0005](02-ir/0005-ir-representation.md), [ADR-0006](02-ir/0006-ir-shards-and-hashes.md) |
+
+### Amendment and supersession paths
+
+- **Project root**: [ADR-0009](03-project/0009-board-linking.md), [ADR-0012](04-schematic/0012-one-flat-schematic-per-board.md), [ADR-0013](04-schematic/0013-modules-compose-boards.md), and [ADR-0015](04-schematic/0015-flattening-and-the-net-set.md) contain historical board-scoped decisions; [ADR-0069](03-project/0069-project-level-logical-root-and-physical-board-mapping.md) defines the current project-wide shape.
+- **Lattice**: [ADR-0057](08-libraries/0057-symbol-pins-sit-on-a-half-millimetre-lattice.md) and [ADR-0059](09-view/0059-print-page-coordinates-anchor-on-the-half-millimetre-lattice.md) are narrowed by [ADR-0074](09-view/0074-the-lattice-binds-what-must-reach-each-other.md); pin-row pitch is separately covered by [ADR-0058](08-libraries/0058-pin-rows-on-a-number-bearing-symbol-are-at-least-two-and-a-half-millimetres-apart.md).
+- **Review interaction**: the mode portions of [ADR-0042](09-view/0042-the-review-app-has-modes.md), [ADR-0043](09-view/0043-the-review-app-is-a-plugin-of-the-agent-workbench.md), and [ADR-0048](09-view/0048-the-review-app-shows-drawings.md) are superseded by [ADR-0056](09-view/0056-the-review-app-has-one-interaction-surface.md); their surviving boundaries remain in force.
+- **Automatic fields**: [ADR-0064](09-view/0064-automatic-fields-are-placed-for-the-page.md) amends the automatic-placement rule in [ADR-0055](09-view/0055-schematic-fields-are-view-overrides.md); the vocabulary and override contract remain in [ADR-0055](09-view/0055-schematic-fields-are-view-overrides.md).
+- **Device polarity**: [ADR-0075](07-devices/0075-a-ratings-polarity-is-the-roles.md) establishes rating polarity, [ADR-0078](07-devices/0078-a-polarised-class-names-its-positive-pin.md) applies direction to generics, and [ADR-0080](07-devices/0080-a-part-names-its-positive-pin-for-procurement-comparison.md) adds the part/procurement side.
+
+### Implementation chains
+
+- **IR**: [ADR-0005](02-ir/0005-ir-representation.md) → [ADR-0006](02-ir/0006-ir-shards-and-hashes.md) → shard-specific additions such as [ADR-0007](02-ir/0007-device-description-enters-the-ir.md) and [ADR-0066](02-ir/0066-symbol-and-footprint-shards-record-source-language-version.md).
+- **Renderer labels**: [ADR-0050](09-view/0050-pin-number-placement-is-a-renderer-convention.md) → [ADR-0051](09-view/0051-pin-number-clearance-is-measured-from-painted-ink.md) / [ADR-0052](09-view/0052-pin-number-body-clearance-is-measured-from-symbol-body-bounds.md) → [ADR-0053](09-view/0053-pin-name-body-clearance-is-measured-from-symbol-body-bounds.md) / [ADR-0054](09-view/0054-vertical-pin-name-labels-always-rotate-toward-their-pins.md).
+- **Agent and host surface**: [ADR-0044](10-process/0044-the-agent-surface-is-a-set-of-verbs.md) → [ADR-0045](10-process/0045-the-mcp-server-is-a-slice-we-write-ourselves.md) and [ADR-0046](10-process/0046-a-host-is-entered-once.md) → picture routing in [ADR-0047](10-process/0047-the-picture-reaches-a-host-by-three-routes.md).
 
 ## Language
 
@@ -77,6 +120,7 @@ that was meant for it, and by nothing else.
 | [ADR-0013](04-schematic/0013-modules-compose-boards.md) | A Board Is Composed of Modules; the IR Stays Flat | Accepted | 2026-10-22 |
 | [ADR-0014](04-schematic/0014-connectivity-has-one-authority.md) | Connectivity Has One Authority; Reverse Engineering Is an Import, Not a Mode | Accepted | 2026-10-22 |
 | [ADR-0015](04-schematic/0015-flattening-and-the-net-set.md) | Flattening and the Net Set | Accepted | 2026-10-20 |
+| [ADR-0082](04-schematic/0082-external-power-is-an-explicit-root-port-fact.md) | External Power Is an Explicit Root Port Fact | Accepted | 2026-11-23 |
 
 ## PCB
 

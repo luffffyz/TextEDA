@@ -12,13 +12,11 @@
 This file is English on purpose: a skill is an operating manual for an agent, not a design
 document (see `AGENTS.md` §12).
 
-> **Reference project (2026-11-13):** the example is module-first. Its one print page is `main`,
-> `views/main.view.teda`; that page places three module drawings and draws the two cross-PCB
-> interconnects, and carries **no wires of its own**. The wiring lives in the module drawings:
-> `views/modules/buck-5v.module-view.teda` is wired, `charger-power` and `mcu-board` are
-> placement studies. Open a drawing in `texteda review` for the interaction route. The command
-> examples below take a **print-page** id — `view render`, `view metrics` and `view png` name a
-> page, not a module drawing; a module drawing is measured with the probe in §5.
+> **Reference project (2026-11-22):** the example's `views/main.view.teda` is a topology overview:
+> it draws module frames, selected module ports, project-net wires and the root interconnect markers.
+> The reusable module drawings remain in `views/modules/<module_id>.module-view.teda` for focused
+> circuit review. A repair to one of those module drawings is local; a repair to `main` changes only
+> the project-level drawing.
 
 Index: [`docs/skills/README.md`](README.md) lists the procedures and when to read which.
 

@@ -79,9 +79,9 @@ The body carries the prose: the assumptions, the conclusion, the artifact path. 
 carries only what a tool can judge. This keeps `AGENTS.md` §12's rule satisfiable — the assumptions sit next
 to the hash they were made under — without giving the language a text field.
 
-**This header is decided but not built.** It exists only in this record: no guide defines it, no
-parser reads it, and no report carries it yet. The work is filed in `docs/backlog.md` (F74) with
-the two halves it needs — a small parser for the header, and the project hash to compare it with.
+The header is implemented for project-wide reports under `docs/analysis/*.md`: `texteda check`
+parses the first three header lines without adding the report to the IR tree or project hash. The
+parser and comparison are the implementation of [F74](../../backlog.md).
 
 ### D4. The checker reports a stale analysis
 
@@ -93,9 +93,9 @@ The check is "does the hash still match", never "is the conclusion true". A tool
 simulation, and an attributed statement is not a proof ([ADR-0037](../09-view/0037-review-records-and-attribution.md)
 decision 1).
 
-**This check is decided but not built.** Nothing in the tree reads an analysis document, and there
-is no diagnostic code for it. `AGENTS.md` §11 question 12 records the decision; the implementation
-is filed in `docs/backlog.md` (F74).
+The project-wide check is implemented: a hash mismatch produces the frozen `design.analysis-stale`
+warning, while a malformed header produces `design.analysis-header-invalid`. The checker compares
+hashes only; it does not evaluate the analysis conclusion.
 
 ### D5. Traceability stops at the net and lives in the documents
 
@@ -111,8 +111,8 @@ and not by the language's checker.
 - The interface table — a block's power, clock and bus interfaces — is a document; if it is to be
   checked at all, it needs a small machine-readable form. Not decided here
   (`docs/backlog.md` F45: decided *not* to build it yet, with the trigger that would reopen it).
-- The stale-analysis check needs the checker to read a document header (a small parser) and to
-  compute the board hash in memory (the tree builder already computes it).
+- The stale-analysis check reads the report header and compares it with the project hash in memory
+  (the tree builder already computes that hash).
 - Nothing forces these documents to be well-formed. That is the same trade the review records
   made, and it is deliberate: a schema for prose is a schema for nothing.
 

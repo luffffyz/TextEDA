@@ -904,6 +904,7 @@
 |---|---|---|---|---|
 | `buses` | array<bus> | no | — | Bus definition, declaring a group of project nets as one bus. |
 | `constraints` | array<constraint> | no | — | Root constraints are project-wide; module constraints flatten onto their module-local or root-bound net as before (ADR-0069 D1). |
+| `external_power_ports` | array<string> | no | — | Root port ids explicitly declared as power supplied from outside the project. This fact is the only root-level exception to net.power-undriven. |
 | `format` | format_version | yes | — | Language version of the .teda file that produced this shard. |
 | `instances` | array<instance> | yes | — | All component instances of the project, flattened from the module descriptions: an instance inside a module instance carries the module prefix (M1.U1). The root itself declares no components. |
 | `interconnect_pins` | array<interconnect_pin> | no | — | Optional terminal mapping for connector or cable conductors (ADR-0069 D3). Each row names an interconnect and one pin on each endpoint module; each pin must belong to that endpoint port's module-local net. One interconnect may have multiple pin-pair rows. Omitted entirely when no connector/cable terminal mapping is modeled — the interconnect still explicitly declares the port-to-port path. |
@@ -1209,5 +1210,5 @@
 
 ## Field-description coverage
 
-552/552 fields described (100%). Fields without a description have no citable semantics; agents can only guess when reading them.
+553/553 fields described (100%). Fields without a description have no citable semantics; agents can only guess when reading them.
 

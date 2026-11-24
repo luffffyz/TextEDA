@@ -97,8 +97,8 @@ facts:
 
 ```
 interconnects
-  ic1  M2.VOUT  M3.DC_IN
-  ic2  M2.GND   M3.GND
+  intconn1  M2.VOUT  M3.DC_IN
+  intconn2  M2.GND   M3.GND
 ```
 
 Only an explicit root `interconnects` record joins ports implemented on different PCBs. Equal net

@@ -4,7 +4,7 @@
 // ports into project nets and records explicit interconnects separately from net membership.
 // Positive cases use minimal inline sources; negative cases break one contract at a time.
 import { describe, expect, test } from "bun:test";
-import { parseSchematic, type ModuleSource } from "../src/schematic.ts";
+import { parseSchematic, parseSchematicDocument, type ModuleSource } from "../src/schematic.ts";
 import { loadResolver } from "./project.ts";
 
 const resolver = loadResolver();
@@ -120,6 +120,27 @@ describe("project module composition", () => {
     expect(result.ir!.interconnect_pins).toEqual([
       { interconnect: "link1", from: "M1.R1.2", to: "M2.R1.2" },
     ]);
+  });
+
+  test("root external_power entries are projected to sorted IR port ids", () => {
+    const project = projectText.replace("version 0.14.0", "version 0.20.0").replace("  VCC_3V3  VCC\n", "  VCC_3V3  VCC\n\nexternal_power\n  VCC_3V3\n");
+    const result = parse(project);
+    expect(result.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
+    expect(result.ir!.external_power_ports).toEqual(["VCC_3V3"]);
+  });
+
+  test("external_power must name an existing root port", () => {
+    const project = projectText.replace("version 0.14.0", "version 0.20.0") + "\nexternal_power\n  MISSING\n";
+    const result = parse(project);
+    expect(result.diagnostics.map((d) => d.code)).toContain("ref.unknown-port");
+  });
+
+  test("external_power is rejected in a module file", () => {
+    const result = parseSchematicDocument("version 0.20\nmodule power\n\nexternal_power\n  VCC\n", {
+      file: "design/sch/modules/power.teda",
+      kind: "module",
+    });
+    expect(result.diagnostics.map((d) => d.code)).toContain("syntax.unknown-section");
   });
 
   test("an unmerged module constraint keeps its qualified local net", () => {

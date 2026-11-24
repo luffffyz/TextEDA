@@ -29,7 +29,7 @@ export interface SchematicFormatResult {
 }
 
 /** The sections of a board file, in canonical order. */
-const BOARD_SECTIONS = ["modules", "nets", "ports", "constraints", "interconnects", "interconnect_pins"] as const;
+const BOARD_SECTIONS = ["modules", "nets", "ports", "external_power", "constraints", "interconnects", "interconnect_pins"] as const;
 /** The sections of a module file, in canonical order (no `modules`: the hierarchy is one level deep). */
 const MODULE_SECTIONS = ["instances", "nets", "bus", "ports", "constraints"] as const;
 
@@ -274,6 +274,9 @@ export function formatSchematic(text: string, options: SchematicFormatOptions): 
         const rows = [...section.rows].sort((a, b) => naturalCompare(a.cells[0]!, b.cells[0]!));
         block.push(...alignTableRows(rows, "  "));
       } else if (name === "ports") {
+        const rows = [...section.rows].sort((a, b) => byteCompare(a.cells[0]!, b.cells[0]!));
+        block.push(...alignTableRows(rows, "  "));
+      } else if (name === "external_power") {
         const rows = [...section.rows].sort((a, b) => byteCompare(a.cells[0]!, b.cells[0]!));
         block.push(...alignTableRows(rows, "  "));
       } else {

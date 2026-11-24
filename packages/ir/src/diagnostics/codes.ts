@@ -1221,6 +1221,20 @@ export const DIAGNOSTIC_CODES = {
     spec: ["spec/pcb.md §4.7", "docs/adr/05-pcb/0018-copper-fill-uses-a-geometry-kernel.md"],
   },
   // ---- design: the design against the parts it is built from (ADR-0026) ----
+  "design.analysis-header-invalid": {
+    domain: "design",
+    severity: "warning",
+    summary: "An analysis report does not begin with a valid source-hash header",
+    hint: "put source_hash, tool and corner as the first three key: value lines",
+    spec: ["docs/adr/10-process/0040-process-entities-outside-the-language.md D3", "docs/backlog.md F74"],
+  },
+  "design.analysis-stale": {
+    domain: "design",
+    severity: "warning",
+    summary: "An analysis report was produced for a different project hash",
+    hint: "rerun the analysis against the current project or review the report before relying on it",
+    spec: ["docs/adr/10-process/0040-process-entities-outside-the-language.md D4", "docs/backlog.md F74"],
+  },
   "design.rating-exceeded": {
     domain: "design",
     severity: "error",

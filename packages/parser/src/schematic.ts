@@ -23,7 +23,7 @@ import { lex, type Cell, type Line } from "./lexer.ts";
 import { SourceFile, recordAll } from "./sources.ts";
 import type { SourceMap, Span } from "@texteda/ir/spans";
 import { resolveParamColumns } from "./params.ts";
-import { checkVersion, compareVersions, typeRange, type VersionRange } from "./version.ts";
+import { checkVersion, compareVersions, EXTERNAL_POWER_VERSION, typeRange, type VersionRange } from "./version.ts";
 import { byteCompare, naturalCompare, pinRefCompare } from "@texteda/ir/order";
 import { parseQuantity, parseQuantityRange } from "./quantities.ts";
 import { parseLengthNm } from "./units.ts";
@@ -232,6 +232,12 @@ interface RawPort {
   col: number;
 }
 
+interface RawExternalPower {
+  port: string;
+  line: number;
+  col: number;
+}
+
 interface RawConstraint {
   type: string;
   args: string[];
@@ -312,14 +318,14 @@ export interface Document {
   instances: RawInstance[];
   nets: RawNet[];
   ports: RawPort[];
+  externalPower: RawExternalPower[];
   constraints: RawConstraint[];
   buses: RawBus[];
   modules: RawModule[];
   interconnects: RawInterconnect[];
   interconnectPins: RawInterconnectPin[];
-
-
 }
+
 export interface DocumentParseOptions {
   file: string;
   /** Which description type the file holds. Defaults to `schematic`. */
@@ -394,6 +400,7 @@ const SECTION_NAMES: Record<string, true> = {
   constraints: true,
 };
 const ROOT_SECTION_NAMES: Record<string, true> = {
+  external_power: true,
   interconnects: true,
   interconnect_pins: true,
 };
@@ -430,6 +437,7 @@ export function parseSchematicDocument(text: string, options: DocumentParseOptio
   const versionText = verdict.text;
   /** The UID column was introduced in language 0.9 (ADR-0010); older files keep name identity. */
   const uidAllowed = compareVersions(verdict.version, UID_VERSION) >= 0;
+  const externalPowerAllowed = compareVersions(verdict.version, EXTERNAL_POWER_VERSION) >= 0;
   /** A source UID already seen in this document, for the one-document duplicate check. */
   const uidRows = new Map<string, { line: number; col: number }>();
 
@@ -472,6 +480,7 @@ export function parseSchematicDocument(text: string, options: DocumentParseOptio
     file,
     source,
     instances: [],
+    externalPower: [],
     nets: [],
     ports: [],
     constraints: [],
@@ -546,6 +555,23 @@ export function parseSchematicDocument(text: string, options: DocumentParseOptio
     }
 
     if (ROOT_SECTION_NAMES[head] === true) {
+
+      if (head === "external_power" && kind !== "schematic") {
+        diagnostics.add("error", "syntax.unknown-section", "the external_power section is only allowed in the schematic root", file, line.number, cells[0]!.col);
+        continue;
+      }
+      if (head === "external_power" && !externalPowerAllowed) {
+        diagnostics.add(
+          "error",
+          "format.unsupported-version",
+          "the external_power section requires language 0.20",
+          file,
+          line.number,
+          cells[0]!.col,
+          { hint: "upgrade the file to version 0.20 or remove the external_power section" },
+        );
+        continue;
+      }
       if (kind !== "schematic") {
         diagnostics.add("error", "syntax.unknown-section", `the ${head} section is only allowed in the schematic root`, file, line.number, cells[0]!.col);
         continue;
@@ -959,6 +985,23 @@ export function parseSchematicDocument(text: string, options: DocumentParseOptio
         doc.interconnectPins.push({ interconnect: cells[0]!.text, from: cells[1]!.text, to: cells[2]!.text, line: line.number, col: cells[0]!.col });
         continue;
       }
+      case "external_power": {
+        if (cells.length !== 1) {
+          diagnostics.add("error", "syntax.row-too-short", "an external_power row must be written as port_id", file, line.number, cells[0]!.col);
+          continue;
+        }
+        const port = cells[0]!.text;
+        if (!PORT_ID_RE.test(port)) {
+          diagnostics.add("error", "syntax.invalid-identifier", `invalid external power port id: ${port}`, file, line.number, cells[0]!.col);
+        }
+        if (doc.externalPower.some((item) => item.port === port)) {
+          diagnostics.add("error", "value.duplicate-field", `external power port is listed more than once: ${port}`, file, line.number, cells[0]!.col);
+          continue;
+        }
+        doc.externalPower.push({ port, line: line.number, col: cells[0]!.col });
+        continue;
+      }
+
       default:
         continue;
     }
@@ -980,6 +1023,20 @@ export function parseSchematicDocument(text: string, options: DocumentParseOptio
       );
     }
   }
+  for (const entry of doc.externalPower) {
+    if (!doc.ports.some((port) => port.id === entry.port)) {
+      diagnostics.add(
+        "error",
+        "ref.unknown-port",
+        `external power entry references unknown port ${entry.port}`,
+        file,
+        entry.line,
+        entry.col,
+        { hint: "declare the port in the ports section first" },
+      );
+    }
+  }
+
 
   if (kind === "module") {
     // A module's net is reachable through at most one port (spec/module.md §3).
@@ -1502,14 +1559,12 @@ export function parseSchematic(text: string, options: SchematicParseOptions): Sc
       });
     }
   }
-  // A module port says "the board may connect something here": the source of such a net can be
-  // another module or the board itself, so a missing driver on it proves nothing.
-  const externallyDrivenNets = new Set<string>();
-  for (const module of modules) {
-    for (const port of module.ports) {
-      if (port.net !== undefined) externallyDrivenNets.add(port.net);
-    }
-  }
+  // Only a root port explicitly listed in `external_power` proves that a power net is driven from outside.
+  // Module ports remain connectivity boundaries, not evidence of an external power source.
+  const externalPowerPortIds = new Set(boardDoc.externalPower.map((entry) => entry.port));
+  const externallyDrivenNets = new Set(
+    boardDoc.ports.filter((port) => externalPowerPortIds.has(port.id)).map((port) => port.net),
+  );
 
   diagnostics.items.push(
     ...checkConnectivity({
@@ -1628,6 +1683,7 @@ export function parseSchematic(text: string, options: SchematicParseOptions): Sc
     .sort((a, b) => byteCompare(a.interconnect, b.interconnect) || pinRefCompare(a.from, b.from) || pinRefCompare(a.to, b.to));
   const interconnectPins = sortedInterconnectPins.map(({ span: _span, ...pin }) => pin);
 
+  const externalPowerPorts = [...externalPowerPortIds].sort(byteCompare);
   const ir: Schematic = {
     ir_version: irVersion,
     format: boardDoc.version,
@@ -1637,6 +1693,7 @@ export function parseSchematic(text: string, options: SchematicParseOptions): Sc
     instances,
     nets,
     ...(ports.length > 0 ? { ports } : {}),
+    ...(externalPowerPorts.length > 0 ? { external_power_ports: externalPowerPorts } : {}),
     ...(constraints.length > 0 ? { constraints } : {}),
     ...(resolvedInterconnects.length > 0 ? { interconnects: resolvedInterconnects } : {}),
     ...(interconnectPins.length > 0 ? { interconnect_pins: interconnectPins } : {}),
@@ -1647,6 +1704,10 @@ export function parseSchematic(text: string, options: SchematicParseOptions): Sc
   recordAll(sources, "/instances", instances, (instance) => instanceOrigin.get(instance.id));
   recordAll(sources, "/nets", nets, (net) => netOrigin.get(net.id));
   recordAll(sources, "/ports", ports, (port) => portOrigin.get(port.id));
+  externalPowerPorts.forEach((port, index) => {
+    const entry = boardDoc.externalPower.find((item) => item.port === port);
+    if (entry !== undefined) sources.set(`/external_power_ports/${index}`, boardDoc.source.span(entry.line, entry.col));
+  });
   recordAll(sources, "/modules", modules, (module) => {
     const row = moduleRows.get(module.instance_id);
     return row === undefined ? undefined : boardDoc.source.span(row.line, row.col);

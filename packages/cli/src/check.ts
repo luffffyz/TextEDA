@@ -57,11 +57,14 @@ import {
   type RatingDevice,
   type ReadabilityGeometry,
   type ViewPage,
+  checkAnalyses,
 } from "@texteda/core";
 import { buildProcurementFacts } from "./procurement.ts";
 import { loadReviews } from "./reviews.ts";
 import { footprintsByInstance, loadFootprintLibrary, padsByInstance, withPackageCodes } from "./pads.ts";
 import { loadSymbolLibrary, schematicInstances, type DeviceFacts } from "./symbols.ts";
+import { buildIrTree } from "./ir-tree.ts";
+import { loadAnalyses } from "./analysis.ts";
 import { idLocator, locateWith } from "./locate.ts";
 import { checkProjectInstanceUids, type ProjectUidInput } from "./uids.ts";
 import type { VerbResult } from "./result.ts";
@@ -179,6 +182,7 @@ export function buildCheck(root: string): VerbResult<{ payload: CheckPayload; ma
  * Exporters want the IR and checkers want the diagnostics; both come from the same parse — otherwise the same pipeline would run twice and the two sides could see different things.
  */
 export function analyzeProject(root: string): AnalyzeResult {
+  const analysisDocuments = loadAnalyses(root);
   const projectDiagnostics: Diagnostic[] = [];
   /** How far the electrical comparison reached; absent when there was no root to compare. */
   let coverage: CheckCoverage | undefined;
@@ -667,6 +671,10 @@ export function analyzeProject(root: string): AnalyzeResult {
     }),
   );
   projectDiagnostics.push(...checkProjectInstanceUids(uidInputs));
+  if (analysisDocuments.length > 0) {
+    const tree = buildIrTree(root);
+    projectDiagnostics.push(...checkAnalyses(analysisDocuments, tree.projectHash));
+  }
 
   const diagnostics = [
     ...mainDiagnostics,

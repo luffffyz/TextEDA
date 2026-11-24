@@ -1,4 +1,4 @@
-version 0.19.0
+version 0.20.0
 schematic main
 
 # The project's one logical root (ADR-0069 D1). All component facts live in the reusable
@@ -40,6 +40,9 @@ ports
   VOUT_3V3  V3V3
   VOUT_5V   VOUT
 
+external_power
+  DC_IN
+
 constraints
   voltage  GND   0V..0V
   voltage  SYS   9V..19.8V
@@ -52,5 +55,5 @@ constraints
 # TODO(F88): review rail V3V3 maximum current 300mA; add a reviewed PCB rules current row with min_width and source before enabling.
 # Cross-PCB paths. Each joins two module ports on one project net, on different PCBs.
 interconnects
-  ic1  M2.VOUT  M3.DC_IN
-  ic2  M2.GND   M3.GND
+  intconn1  M2.VOUT  M3.DC_IN
+  intconn2  M2.GND   M3.GND

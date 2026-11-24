@@ -561,14 +561,29 @@ ports
 - 同一个 `net` 最多被一个 `port` 引用。
 - `port` 不新增连通性：它引用的仍然是原来那些 `net`。
 
+### 7.4.1 `external_power` 段（可选，根级）
+
+`external_power` 明确标记哪些根端口由板外供电。它只能出现在项目逻辑根 `schematic main`，每行引用一个已声明的根 `port_id`：
+
+```
+external_power
+  DC_IN
+```
+
+- 行格式是 `port_id`；端口必须先在 `ports` 段声明。
+- 该声明只把端口对应的根 net 标记为板外供电，抑制该 net 的 `net.power-undriven` note。
+- 普通根端口和模块端口都不自动表示板外供电；下游电源轨和未声明的入口仍参加 ERC。
+- 电池、板载电源或其他可能由板内电路驱动的入口不要声明为 `external_power`。
+- 该构造从语言 0.20 起可用；模块文件中使用时报 `syntax.unknown-section`，未知端口时报 `ref.unknown-port`。
+
 ### 7.5 `interconnects` 段（可选）
 
 **跨板的物理连接是一条显式事实**。两块 PCB 之间"这里有一根线/一条电缆"，逻辑根的 net 成员**说不出来**——net 成员只合并逻辑节点（§7.2），所以 0.14 给它专属的段，端点是**模块端口**：
 
 ```
 interconnects
-  ic1  M1.SYS_OUT  M2.SYS_IN
-  ic2  M1.GND      M2.GND
+  intconn1  M1.SYS_OUT  M2.SYS_IN
+  intconn2  M1.GND      M2.GND
 ```
 
 列：`<interconnect_id> <from-endpoint> <to-endpoint>`。
@@ -587,11 +602,11 @@ interconnects
 
 ```
 interconnects
-  ic1  M1.PWR  M2.PWR
+  intconn1  M1.PWR  M2.PWR
 
 interconnect_pins
-  ic1  M1.J1.1  M2.J1.1
-  ic1  M1.J1.2  M2.J1.2
+  intconn1  M1.J1.1  M2.J1.1
+  intconn1  M1.J1.2  M2.J1.2
 ```
 
 列：`<interconnect_id> <from-endpoint-pin> <to-endpoint-pin>`。
@@ -607,13 +622,14 @@ interconnect_pins
 根源文件**不含器件事实**，但展平后的 schematic IR **必然含**——普通消费者（netlist、BOM、约束检查、渲染）拿到的还是一张实例表 + 一张 net 表：
 
 - **必填字段**：`ir_version`、`format`、`project`（常量 `main`）、`modules`、`instances`、`nets`。
+- `external_power_ports`：根端口 id 数组，只包含 `external_power` 段明确列出的端口；空数组省略。旧 IR 没有该字段时表示没有显式板外供电入口。
 - `instances` = 全部模块定义的实例展平结果，实例 id 带 `M` 限定（`M1.U1`），UID 路径化（`IDp8x2n4/IDk2m8q4`）。根文件本身零器件（[ADR-0069](../docs/adr/03-project/0069-project-level-logical-root-and-physical-board-mapping.md) D1），实例全部来自模块（`spec/module.md` §5）。
 - `nets` = 根 net 合并模块端口后得到的**扁平 net 表**；模块内部 net 名合并进根 net 后消失（`spec/module.md` §5）。
 - **`modules` 数组**：每项 `{ instance_id, module_id, uid?, ports: [{ id, net?, pins: string[] }] }`。`ports[].pins` 是该模块本地端口 net 在**根 net 合并之前**的完整归一化展平引脚引用（如 `M1.U1.VIN`）；`net` 是端口指向的模块内 net 名。ports/pins 被保留，是为了**校验端点映射**（`interconnects` 端点、PCB 归属校验）时不用从归属关系反推；根 net 合并后这些本地 net 名在 `nets` 表里不再出现。
 - **`interconnects` 数组**：每项 `{ id, from, to }`，端点是 `M1.PORT` 形式的模块端口引用。
 - **`interconnect_pins` 数组**：每项 `{ interconnect, from, to }`，引脚引用是 `M1.J1.1` 形式的展平引脚引用。
-- **可选数组为空时省略**（`interconnects`、`interconnect_pins`）；必填字段恒在。
-- IR 契约版本 **v0.22**（`schemas/ir/`；`v0.21` 保持不变）。`modules` / `interconnects` / `interconnect_pins` 分片是**规范**分片（`normative: true`）：归属与跨板路径进工程哈希。
+- **可选数组为空时省略**（`external_power_ports`、`interconnects`、`interconnect_pins`）；必填字段恒在。
+- IR 契约版本 **v0.23**（`schemas/ir/`；`v0.22` 保持不变）。`modules` / `interconnects` / `interconnect_pins` 分片是**规范**分片（`normative: true`）：归属与跨板路径进工程哈希。`external_power_ports` 是同一 schematic 规范分片中的可选事实。
 - **归属与物理连通性的全局校验在 core，不在 parser**：parser 只管每份文件的形状与本地引用；"每个实例恰好属于一块 PCB""interconnect 端点两侧的物理路径成立"由 `texteda check` 汇总全部文件后执行（`spec/pcb.md` §5.2）。
 
 ---
@@ -679,11 +695,11 @@ interconnect_pins
 1. 文件头：版本、文件类型、id/文件名、顶层目录/类型一致；`schematic` 的 id 固定 `main`；`assets/components/` 的子目录只做分类，不参与 `component_id`。
 2. 词法：未知段、未知键、单元格数量、非法标识符。
 3. 器件：`instances` 引用的 id 存在；`params` 数量/类型匹配；引脚编号唯一，引脚名在 `unit` 内唯一；`symbol` 指向自建库时必须有 `pins` 段（自建符号不带引脚事实）；`category` 为通用无源件且 `params` 含 `value` 时 `mpn` 可省，否则必须有 `mpn`；`lcsc` 若出现必须匹配 `C[0-9]+`。
-4. 连接：引脚引用可解析；每个引脚最多一个 net；`no_connect` 不得连接；单成员 net 警告（带端口的 net 不算单成员，那个引脚是往模块外走的）。**按引脚电气类型（§9.1）追加三条**：`output` 与 `power_out` 两种驱动落在同一 net 上是 `net.output-conflict`（error——两个驱动互相打架，这条 net 没有确定电平）；未连接的 `input` / `power_in` 是 `net.input-unassigned`（warning），与普通的未接引脚 `net.pin-unassigned` 分开报，因为前者是悬空的信号、后者通常只是备用脚；`power_in` 所在的 net 上没有任何能驱动它的引脚（`power_out` / `output` / `bidirectional` / `tri_state`）是 `net.power-undriven`（note）——源可能在另一条 net 的串联元件后面，或者在板外，工具只看得到这条 net，所以这是提示人去读，不是判定；根端口与模块端口所在的 net 不判，它们的驱动可以在板外。`open_collector` / `open_emitter` 不算驱动：多个开漏脚共用一条 net 是正常接法。
+4. 连接：引脚引用可解析；每个引脚最多一个 net；`no_connect` 不得连接；单成员 net 警告（带端口的 net 不算单成员，那个引脚是往模块外走的）。**按引脚电气类型（§9.1）追加三条**：`output` 与 `power_out` 两种驱动落在同一 net 上是 `net.output-conflict`（error——两个驱动互相打架，这条 net 没有确定电平）；未连接的 `input` / `power_in` 是 `net.input-unassigned`（warning），与普通的未接引脚 `net.pin-unassigned` 分开报，因为前者是悬空的信号、后者通常只是备用脚；`power_in` 所在的 net 上没有任何能驱动它的引脚（`power_out` / `output` / `bidirectional` / `tri_state`）是 `net.power-undriven`（note）。只有根 `external_power` 段明确列出的端口对应的 net 不报该 note；普通根端口和模块端口不构成板外供电证明。`open_collector` / `open_emitter` 不算驱动：多个开漏脚共用一条 net 是正常接法。
 5. 约束：subject 存在；单位/量纲兼容；区间有效。
 6. 变体（`project.toml`）：`dnp`/`nofit` 引用的 component_id 存在。
 7. 模块（`module` 文件）：按 `spec/module.md` §6 执行；`design/sch/modules/<module_id>.teda` 存在、头部 id 与文件名一致、端口合法。
-8. 根（`schematic` 文件）：`modules` 行的 `module_id` 存在；net 成员是**已声明的模块端口**（模块内部引脚不可直达，`ref.module-internal-ref`）；同一端口不被并进两条根 net（`net.port-in-two-nets`）；`ports` 引用的根 net 存在、`port_id` 不重复、同一 net 最多一个 port；`interconnects` 端点是已声明端口、两端不同实例、`interconnect_id` 唯一；`interconnect_pins` 的第一列指向已声明的 interconnect、引脚引用落在端点所属的模块实例内。没有任何模块实例的根报错（空工程的电路还是空的，不给静默通过）。
+8. 根（`schematic` 文件）：`modules` 行的 `module_id` 存在；net 成员是**已声明的模块端口**（模块内部引脚不可直达，`ref.module-internal-ref`）；同一端口不被并进两条根 net（`net.port-in-two-nets`）；`ports` 引用的根 net 存在、`port_id` 不重复、同一 net 最多一个 port；`external_power` 只能列出已声明的根端口，且每个端口至多列一次；`interconnects` 端点是已声明端口、两端不同实例、`interconnect_id` 唯一；`interconnect_pins` 的第一列指向已声明的 interconnect、引脚引用落在端点所属的模块实例内。没有任何模块实例的根报错（空工程的电路还是空的，不给静默通过）。
 9. **归属与 interconnect 的全局校验（core）**：每个模块实例被**恰好一块** PCB 的 `modules` 段声明（零块/两块都是 error）；`interconnects` 端点两侧的模块实例**分属不同 PCB**（同一 PCB 内的连接走模块内部 net 与 PCB `connect`，不走 interconnect）；未被任何 interconnect 触及的跨板端口对不判定（语言不做"应该有连线"的猜测）。
 10. canonical form（§11）：不满足的文件在 `fmt --check` 下报错；`fmt` 修复后语义不变。
 11. BOM：行 = (`component_id`, 参数字典, 变体状态)；聚合键不含 `refdes`；数量 = 工程里的实物数（同一模块定义在多处实例化就算多份）。
@@ -705,7 +721,7 @@ interconnect_pins
 规则：
 
 1. 段顺序固定：
-   - schematic（根）：`modules`、`nets`、`ports`、`constraints`、`interconnects`、`interconnect_pins`
+   - schematic（根）：`modules`、`nets`、`ports`、`external_power`、`constraints`、`interconnects`、`interconnect_pins`
    - component：`params`、`pins`
    - module：见 `spec/module.md` §2（`instances`、`nets`、`ports`、`constraints`）
    - pcb：见 `spec/pcb.md` §6.1（`modules`、`stackup`、`outline`、`place`、`connect`、`trace`、`via`、`zone`、`keepout`、`rules`、`silk`、`physical_only`、`deviation`）
@@ -740,7 +756,7 @@ interconnect_pins
 
 `version` 为 `MAJOR.MINOR[.PATCH]`，三位各自无前导零。**PATCH 位可省略，省略即 0**：`0.6` 与 `0.6.0` 是同一个版本，IR 里只存一种写法（`0.6`）。
 
-**语言只有一个版本号。** 每个 `.teda` 文件声明的是**语言**的版本，不是它那一种描述类型的版本——所有描述类型共用这一个号（决策见 [ADR-0002](../docs/adr/01-language/0002-one-language-version-number.md) D2）。`project.toml` 的 `format` 是同一个号，IR 的 `format` 字段记的也是它。当前语言版本是 **0.19.0**。
+**语言只有一个版本号。** 每个 `.teda` 文件声明的是**语言**的版本，不是它那一种描述类型的版本——所有描述类型共用这一个号（决策见 [ADR-0002](../docs/adr/01-language/0002-one-language-version-number.md) D2）。`project.toml` 的 `format` 是同一个号，IR 的 `format` 字段记的也是它。当前语言版本是 **0.20.0**。
 
 各描述类型接受的**下界**是当前 reader 仍支持的最早表面形态；它可以晚于类型的历史引入版本。上界对所有描述类型都是同一个——语言当前版本。
 
@@ -803,6 +819,12 @@ PATCH 位不参与判定（见 §12.1 的硬规则）。
 
 语言的每次版本变化在这里留一条，最新的在前。每条写明改了什么，并指向决定它的那份记录。
 
+#### 0.20.0 — Explicit external power entries（2026-11-23）
+
+- `schematic main` gains the optional root-only `external_power` section. Each row names an existing root port whose net is supplied from outside the board.
+- Only those explicitly named nets suppress `net.power-undriven`; ordinary root ports and module ports remain subject to the check.
+- The schematic IR records the sorted port ids as optional `external_power_ports`; the current IR contract remains `v0.23` because this is an optional additive field and older shards remain valid.
+- **Migration**: none. Files that do not use the new section remain valid; files that add it must declare language `0.20`.
 #### 0.19.0 — Rail current is a PCB rule（2026-11-19）
 
 - **Schematic current is pin-only**: `current <pin> <max>` remains a part requirement; `current <net> <max>` is removed. A PCB `rules current <net> <max> <min_width> <source>` states a net's maximum current, minimum declared trace width and provenance text. The source is stored verbatim and is not verified; current capacity is not derived from the value.
@@ -1075,10 +1097,10 @@ constraints
   voltage  SYS  3.0V..5.5V
 
 interconnects
-  ic1  M1.PWR  M2.PWR
+  intconn1  M1.PWR  M2.PWR
 ```
 
-两块 PCB 各自声明拥有的模块实例（`design/pcb/pwr-l1.teda`、`design/pcb/pwr-l2.teda`，语法见 `spec/pcb.md` §4.1）：`M1` 属于 `pwr-l1`，`M2` 属于 `pwr-l2`；跨板的 `ic1` 是一条显式物理路径，不是任何 net 名的巧合。展平后的 IR 是**扁平的**：一张实例表（`M1.U1`、`M2.U1`…）、一张 net 表，不含模块结构（§7.7；IR 契约 v0.22）。
+两块 PCB 各自声明拥有的模块实例（`design/pcb/pwr-l1.teda`、`design/pcb/pwr-l2.teda`，语法见 `spec/pcb.md` §4.1）：`M1` 属于 `pwr-l1`，`M2` 属于 `pwr-l2`；跨板的 `intconn1` 是一条显式物理路径，不是任何 net 名的巧合。展平后的 IR 是**扁平的**：一张实例表（`M1.U1`、`M2.U1`…）、一张 net 表，不含模块结构（§7.7；IR 契约 v0.22）。
 
 `views/charger.view.teda`（工程打印页，画给评审看）：
 

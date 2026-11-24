@@ -20,9 +20,11 @@
 // an instance instantiates is a fact of the board file, not of the drawing (ADR-0067 D4), so it is
 // not projected -- a drawing cannot tell a reader which module `M1` stands for.
 import type { SchematicView } from "@texteda/ir/schematic-view";
-import type { SvgDoc } from "./svg.ts";
+import type { SvgDoc, SvgPrimitive } from "./svg.ts";
 import { renderSymbol } from "./symbol.ts";
 import {
+  placePinNumber,
+  placePrimitive,
   viewModuleBoxes,
   viewModulePorts,
   type SchematicInstance,
@@ -305,17 +307,27 @@ export function schematicProjection(
           break;
         }
         case "text": {
-          const at = toSheet(place, primitive.x, primitive.y);
+          const transformed = placePrimitive(primitive, place);
+          if (transformed.kind !== "text") throw new Error("schematic projection: text placement changed primitive kind");
+          let placed: Extract<SvgPrimitive, { kind: "text" }> = transformed;
+          const isPinLabel = primitive.role === "pinName" || primitive.role === "pinNumber";
+          if (primitive.role === "pinNumber" && primitive.pin !== undefined) {
+            const pin = rendered.find(
+              (candidate): candidate is Extract<SvgPrimitive, { kind: "pin" }> =>
+                candidate.kind === "pin" && candidate.number === primitive.pin && candidate.unit === primitive.unit,
+            );
+            if (pin !== undefined && placed.kind === "text") placed = placePinNumber(placed, pin, place);
+          }
+          const at = { x: placed.x, y: placed.y };
+          const rotation = placed.rotateMdeg;
           texts.push({
-            layer: primitive.layer ?? "",
-            role: primitive.role,
-            ...(primitive.name === undefined ? {} : { name: primitive.name }),
-            text: primitive.text,
+            layer: placed.layer ?? "",
+            role: placed.role,
+            ...(placed.name === undefined ? {} : { name: placed.name }),
+            text: placed.text,
             x_nm: Math.round(at.x),
             y_nm: Math.round(at.y),
-            ...(primitive.rotateMdeg === undefined
-              ? {}
-              : { rotation_mdeg: ((primitive.rotateMdeg - quadrantOf(place.rot_mdeg) * 90_000) % 360_000 + 360_000) % 360_000 }),
+            ...(rotation === undefined && !isPinLabel ? {} : { rotation_mdeg: rotation ?? 0 }),
           });
           break;
         }

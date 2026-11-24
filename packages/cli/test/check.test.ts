@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { analyzeProject, checkProject } from "../src/check.ts";
+import { buildIrTree } from "../src/ir-tree.ts";
 
 const COMPONENT = `version 0.1.3
 component res-thick-0402
@@ -165,6 +166,46 @@ describe("check", () => {
       expect(result.main).toBe("main");
       expect(result.pcbs).toEqual(["b"]);
       expect(result.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+  test("a stale analysis report is one warning and does not fail the project", () => {
+    const root = makeProject();
+    try {
+      mkdirSync(join(root, "docs/analysis"), { recursive: true });
+      writeFileSync(join(root, "docs/analysis/power.md"), "source_hash: old\ntool: ngspice 43\ncorner: tt 25C\n");
+      const result = checkProject(root);
+      const stale = result.diagnostics.filter((diagnostic) => diagnostic.code === "design.analysis-stale");
+      expect(stale).toHaveLength(1);
+      expect(stale[0]!.severity).toBe("warning");
+      expect(stale[0]!.message).toContain(buildIrTree(root).projectHash);
+      expect(result.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a matching analysis report produces no analysis diagnostic", () => {
+    const root = makeProject();
+    try {
+      mkdirSync(join(root, "docs/analysis"), { recursive: true });
+      const hash = buildIrTree(root).projectHash;
+      writeFileSync(join(root, "docs/analysis/power.md"), `source_hash: ${hash}\ntool: ngspice 43\ncorner: tt 25C\n`);
+      expect(checkProject(root).diagnostics.filter((diagnostic) => diagnostic.code.startsWith("design.analysis-"))).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("an analysis report with a bad header is diagnosed, not thrown", () => {
+    const root = makeProject();
+    try {
+      mkdirSync(join(root, "docs/analysis"), { recursive: true });
+      writeFileSync(join(root, "docs/analysis/power.md"), "source_hash old\ntool: ngspice 43\ncorner: tt 25C\n");
+      const diagnostics = checkProject(root).diagnostics.filter((diagnostic) => diagnostic.code === "design.analysis-header-invalid");
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]!.location).toMatchObject({ file: "docs/analysis/power.md", line: 1, col: 1 });
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

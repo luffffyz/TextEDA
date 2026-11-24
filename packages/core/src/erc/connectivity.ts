@@ -32,11 +32,7 @@ export interface ConnectivityFacts {
   nets: readonly ConnectivityNet[];
   /** Nets with board-level ports: their pins go off-board, so a single member is not counted as a missing connection. */
   portNets: ReadonlySet<string>;
-  /**
-   * Nets whose source may live outside this design — a net a module port is bound to. A module
-   * port says "the board may connect something here", so the driver can be another module or the
-   * board itself; a missing driver on such a net proves nothing.
-   */
+  /** Nets of root ports explicitly declared in the `external_power` section. */
   externallyDrivenNets?: ReadonlySet<string>;
   pins: readonly ConnectivityPin[];
   locateNet?: (netId: string) => DiagnosticLocation | undefined;
@@ -124,10 +120,9 @@ export function checkConnectivity(facts: ConnectivityFacts): Diagnostic[] {
     });
   }
 
-  // A power input needs a source on its net. Nets that may be driven from outside the design
-  // (a root port, a module port) are exempt: the source can be off-board.
+  // A power input needs a source on its net. Only an explicitly declared root external-power
+  // entry is exempt: module ports and ordinary root ports do not prove that power is supplied.
   for (const net of facts.nets) {
-    if (facts.portNets.has(net.id)) continue;
     if (facts.externallyDrivenNets?.has(net.id)) continue;
     let sourced = false;
     const needing: string[] = [];

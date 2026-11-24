@@ -8,7 +8,7 @@ import type { ModuleView } from "@texteda/ir/module-view";
 import { pinDirection, type SvgDoc, type SvgPrimitive } from "./svg.ts";
 import type { ModulePlace } from "@texteda/ir/schematic-view";
 import type { SheetTemplate } from "@texteda/ir/sheet-template";
-import { textAdvance } from "@texteda/core/font";
+import { strokeWidthFor, textAdvance, textStrokes } from "@texteda/core/font";
 import { renderSymbol, type SymbolBody, type SymbolPart } from "./symbol.ts";
 import { resolveSchematicFields } from "./field-placement.ts";
 import {
@@ -193,8 +193,63 @@ function inUnit(primitive: SvgPrimitive, unit: number): boolean {
   return u === 0 || u === unit;
 }
 
+function paintedTextBounds(text: Extract<SvgPrimitive, { kind: "text" }>): { minX: number; minY: number; maxX: number; maxY: number } {
+  const points = textStrokes(text.text, {
+    x: text.x,
+    y: text.y,
+    sizeNm: text.sizeNm,
+    anchor: text.anchor,
+    yDown: true,
+  }).flatMap((stroke) => stroke.points);
+  const rotation = ((text.rotateMdeg ?? 0) % 360_000 + 360_000) % 360_000;
+  const radians = (rotation * Math.PI) / 180_000;
+  const halfStroke = strokeWidthFor(text.sizeNm) / 2;
+  const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  for (const point of points) {
+    const dx = point.x - text.x;
+    const dy = point.y - text.y;
+    const x = Math.round(text.x + dx * Math.cos(radians) + dy * Math.sin(radians));
+    const y = Math.round(text.y - dx * Math.sin(radians) + dy * Math.cos(radians));
+    bounds.minX = Math.min(bounds.minX, x - halfStroke);
+    bounds.minY = Math.min(bounds.minY, y - halfStroke);
+    bounds.maxX = Math.max(bounds.maxX, x + halfStroke);
+    bounds.maxY = Math.max(bounds.maxY, y + halfStroke);
+  }
+  return bounds;
+}
+
+export function placePinNumber(
+  label: Extract<SvgPrimitive, { kind: "text" }>,
+  pin: Extract<SvgPrimitive, { kind: "pin" }>,
+  place: Place,
+): Extract<SvgPrimitive, { kind: "text" }> {
+  const at = toSheet(place, pin.x, pin.y);
+  const vertical = toSheetPinRotation(place, pin.rotMdeg) % 180_000 !== 0;
+  const bounds = paintedTextBounds(label);
+  return vertical
+    ? { ...label, x: label.x + at.x + 500_000 - bounds.minX }
+    : { ...label, y: label.y + at.y - 500_000 - bounds.maxY };
+}
+
+/** Normalize pin-label text to the page axis and preserve its endpoint on a half-turn. */
+function normalizePinLabelText(
+  primitive: Extract<SvgPrimitive, { kind: "text" }>,
+  angleMdeg: number,
+): { rotateMdeg: number; anchor: "start" | "middle" | "end" } {
+  const angle = ((angleMdeg % 360_000) + 360_000) % 360_000;
+  const upsideDown = angle === 180_000 || angle === 270_000;
+  const anchor = upsideDown
+    ? primitive.anchor === "start"
+      ? "end"
+      : primitive.anchor === "end"
+        ? "start"
+        : "middle"
+    : primitive.anchor;
+  return { rotateMdeg: angle % 180_000 === 0 ? 0 : 90_000, anchor };
+}
+
 /** One symbol primitive, moved from symbol coordinates into sheet coordinates. */
-function placePrimitive(
+export function placePrimitive(
   primitive: SvgPrimitive,
   place: Place,
   textAnchor?: "start" | "middle" | "end",
@@ -232,6 +287,9 @@ function placePrimitive(
     case "text": {
       const at = toSheet(place, primitive.x, primitive.y);
       const rotate = primitive.rotateMdeg;
+      const transformedAngle = (((rotate ?? 0) - rotationOf(place.rot_mdeg) * 1000) % 360_000 + 360_000) % 360_000;
+      const isPinLabel = primitive.role === "pinName" || primitive.role === "pinNumber";
+      const pinText = isPinLabel ? normalizePinLabelText(primitive, transformedAngle) : undefined;
       // A part turned a quarter turn carries its fields to the left and right of its body, where two
       // centered texts of any length run into each other (`220uF` under `M2.C3`). The text stays
       // horizontal and grows away from the part instead: the left field ends where it stands, the
@@ -239,6 +297,7 @@ function placePrimitive(
       const quarter = rotationOf(place.rot_mdeg) === 90 || rotationOf(place.rot_mdeg) === 270;
       const anchor =
         textAnchor ??
+        pinText?.anchor ??
         fieldTextAnchor(quarter && primitive.role === "field", at.x, place.x_nm);
       return {
         ...primitive,
@@ -247,9 +306,7 @@ function placePrimitive(
         y: at.y,
         // Symbol text rotation is expressed in the symbol's +y-up frame. Placement rotation is clockwise
         // on the y-down sheet, so subtract it; the SVG serializer applies the resulting sheet rotation.
-        ...(rotate === undefined
-          ? {}
-          : { rotateMdeg: (((rotate - rotationOf(place.rot_mdeg) * 1000) % 360_000 + 360_000) % 360_000) }),
+        ...(pinText ?? (rotate === undefined ? {} : { rotateMdeg: transformedAngle })),
       };
     }
     case "pin": {
@@ -465,7 +522,18 @@ function transformModulePrimitive(
     case "arc": { const a = point(primitive.x1, primitive.y1); const m = point(primitive.xm, primitive.ym); const b = point(primitive.x2, primitive.y2); return { ...primitive, x1: a.x, y1: a.y, xm: m.x, ym: m.y, x2: b.x, y2: b.y }; }
     case "poly":
     case "polyline": return { ...primitive, points: primitive.points.map((p) => point(p.x, p.y)) };
-    case "text": { const p = point(primitive.x, primitive.y); return { ...primitive, x: p.x, y: p.y, ...(primitive.rotateMdeg === undefined ? {} : { rotateMdeg: (primitive.rotateMdeg + (placement.rot_mdeg ?? 0)) % 360_000 }) }; }
+    case "text": {
+      const p = point(primitive.x, primitive.y);
+      const angle = (primitive.rotateMdeg ?? 0) + (placement.rot_mdeg ?? 0);
+      const isPinLabel = primitive.role === "pinName" || primitive.role === "pinNumber";
+      const pinText = isPinLabel ? normalizePinLabelText(primitive, angle) : undefined;
+      return {
+        ...primitive,
+        x: p.x,
+        y: p.y,
+        ...(pinText ?? (primitive.rotateMdeg === undefined ? {} : { rotateMdeg: angle % 360_000 })),
+      };
+    }
     case "pin": { const p = point(primitive.x, primitive.y); return { ...primitive, x: p.x, y: p.y, rotMdeg: (primitive.rotMdeg + (placement.rot_mdeg ?? 0)) % 360_000 }; }
     case "pad": { const p = point(primitive.x, primitive.y); return { ...primitive, x: p.x, y: p.y, ...(primitive.rotationMdeg === undefined ? {} : { rotationMdeg: (primitive.rotationMdeg + (placement.rot_mdeg ?? 0)) % 360_000 }) }; }
   }
@@ -764,7 +832,17 @@ function placeSymbol(
       continue;
     }
     if (!inUnit(primitive, unit)) continue;
-    out.push(placePrimitive(primitive, place));
+    let placedPrimitive = placePrimitive(primitive, place);
+    if (primitive.kind === "text" && primitive.role === "pinNumber" && primitive.pin !== undefined) {
+      const pin = symbolDoc.primitives.find(
+        (candidate): candidate is Extract<SvgPrimitive, { kind: "pin" }> =>
+          candidate.kind === "pin" && candidate.number === primitive.pin && inUnit(candidate, unit),
+      );
+      if (pin !== undefined && placedPrimitive.kind === "text") {
+        placedPrimitive = placePinNumber(placedPrimitive, pin, place);
+      }
+    }
+    out.push(placedPrimitive);
   }
   return out;
 }

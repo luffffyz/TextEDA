@@ -3,8 +3,9 @@ sheet_template a2
 
 size [594,420]
 
-# A2 landscape furniture for the composed project page (ADR-0068 D3). Everything here is literal:
-# a border, a title block and a note. The template says nothing about this project's names or nets.
+# A2 landscape furniture for the project's topology overview (ADR-0068 D3). Everything here is
+# literal: a border, a title block and a note. The template says nothing about this project's names
+# or nets.
 
 rect
   BORDER  [10.0,10.0]  [584.0,410.0]
@@ -19,4 +20,4 @@ rect
 text
   TITLE   [20.0,22.0]   TextEDA reference project
   REV     [450.0,402.0]  Rev A
-  NOTE    [20.0,402.0]  Module-first: each module drawing is drawn once and composed here.
+  NOTE    [20.0,402.0]  Topology overview: module frames and inter-module project nets.

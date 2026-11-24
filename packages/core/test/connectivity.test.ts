@@ -147,7 +147,7 @@ describe("electrical types", () => {
     expect(diagnostics).toEqual([]);
   });
 
-  test("a net that may be driven from outside the design is not judged", () => {
+  test("an explicitly externally driven net is not judged", () => {
     const diagnostics = checkConnectivity({
       ...base,
       nets: [{ id: "N1", members: ["U1.1", "C1.1"] }],
@@ -155,6 +155,16 @@ describe("electrical types", () => {
       pins: [pin("U1.1", "power_in"), pin("C1.1", "passive")],
     });
     expect(diagnostics).toEqual([]);
+  });
+
+  test("an ordinary root port does not prove external power", () => {
+    const diagnostics = checkConnectivity({
+      ...base,
+      nets: [{ id: "N1", members: ["U1.1", "C1.1"] }],
+      portNets: new Set(["N1"]),
+      pins: [pin("U1.1", "power_in"), pin("C1.1", "passive")],
+    });
+    expect(diagnostics.map((d) => d.code)).toEqual(["net.power-undriven"]);
   });
 });
 

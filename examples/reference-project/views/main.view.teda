@@ -1,23 +1,52 @@
 version 0.19.0
 view main
 
-# The project's one print page (ADR-0069 D4). It composes the three module drawings of the
-# product and draws the two cross-PCB interconnects the root declares. The module drawings keep
-# their own extents; a placement never scales one (ADR-0068 D4).
+# The project's topology overview (ADR-0069 D4). It draws the three module frames and the
+# project-net relationships between their interface ports; it does not place the reusable module
+# drawings. The detailed circuit drawings remain under views/modules/ for focused review.
 #
 #   M1  charger-power   the BQ24610 power path, on charger-buck
 #   M2  buck-5v         the TPS5430 5V converter, on charger-buck
 #   M3  mcu-board       the CH32V307 minimum system, on mcu-board
 #
-# The page draws no component placement of its own: every part is drawn once, in its module's
-# drawing (ADR-0071 D3). The interconnects are the only project-level joins it shows.
+# The root project owns the module bindings, nets and cross-PCB interconnects. This page only
+# chooses their block-diagram geometry and draws the advisory connections.
 template a2
 
-interconnect
-  ic1  M2.VOUT  M3.DC_IN  [431.5,131.0]  90
-  ic2  M2.GND   M3.GND    [390.0,140.5]  90
+module
+  M1  charger-power  [40.0,90.0]   [140.0,100.0]
+  M2  buck-5v        [230.0,90.0]  [120.0,100.0]
+  M3  mcu-board      [410.0,90.0]  [140.0,200.0]
 
-module_place
-  M1  charger-power  [20.0,20.0]  0
-  M2  buck-5v        [350.0,20.0]  0
-  M3  mcu-board      [320.0,215.0]  0
+module_port
+  M1.GND      [110.0,190.0]
+  M1.SYS_OUT  [180.0,120.0]
+  M2.GND      [290.0,190.0]
+  M2.SYS_IN   [230.0,120.0]
+  M2.VOUT     [350.0,130.0]
+  M3.DC_IN    [410.0,130.0]
+  M3.GND      [410.0,240.0]
+
+interconnect
+  intconn1  M2.VOUT  M3.DC_IN  [380.0,130.0]  0
+  intconn2  M2.GND   M3.GND    [380.0,225.0]  90
+
+junction
+  GND_J  [290.0,210.0]
+
+wire
+  GND  GND_J  M3.GND  [380.0,210.0]  [380.0,240.0]
+  GND  M1.GND  GND_J  [110.0,210.0]
+  GND  M2.GND  GND_J  [290.0,210.0]
+  SYS  M1.SYS_OUT  M2.SYS_IN
+  VOUT  M2.VOUT  M3.DC_IN
+
+label
+  GND   [210.0,210.0]
+  SYS   [205.0,120.0]
+  VOUT  [365.0,130.0]
+
+text
+  [55.0,110.0]   M1 — charger-power
+  [245.0,110.0]  M2 — buck-5v
+  [425.0,110.0]  M3 — mcu-board

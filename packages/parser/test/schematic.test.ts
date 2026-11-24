@@ -117,7 +117,7 @@ describe("project schematic root (ADR-0069)", () => {
 
   test("the root has project identity and the current language format", () => {
     expect(result.ir!.project).toBe("main");
-    expect(result.ir!.format).toBe("0.19");
+    expect(result.ir!.format).toBe("0.20");
     expect(result.modules!.length).toBeGreaterThan(0);
   });
 
@@ -561,7 +561,7 @@ describe("negative cases", () => {
   });
 
   test("version higher than the tool supports", () => {
-    expect(codes(moduleText.replace("version 0.14.0", "version 0.20"))).toContain("format.unsupported-version");
+    expect(codes(moduleText.replace("version 0.14.0", "version 0.21"))).toContain("format.unsupported-version");
   });
 
   test("unknown section", () => {

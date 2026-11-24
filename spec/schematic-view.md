@@ -6,7 +6,7 @@ Status: Draft. Decisions and trade-offs are in [ADR-0035](../docs/adr/09-view/00
 
 Every `.teda` file declares the shared language version, currently `0.14.0` (see `spec/teda.md` §12.1). The `view` type was introduced at `0.6`; its reader floor is now `0.14` because project-level roots and flat project-page ownership replace board-owned schematics and pages ([ADR-0069](../docs/adr/03-project/0069-project-level-logical-root-and-physical-board-mapping.md) D4, D6). A `view` file must declare language `0.14` or later; there is no legacy board-scoped reader.
 
-Language `0.12` added module-box and module-port overview sections and page size ([ADR-0067](../docs/adr/09-view/0067-hierarchical-module-views-and-custom-page-size.md)). Language `0.13` added reusable `module_view` drawings, `sheet_template` descriptions, and page composition with `template` and `module_place` ([ADR-0068](../docs/adr/09-view/0068-reusable-module-drawings-and-sheet-templates.md)). These features remain available in language `0.14.0`; module-port wire endpoints are not a project-page connection mechanism.
+Language `0.12` added module-box and module-port overview sections and page size ([ADR-0067](../docs/adr/09-view/0067-hierarchical-module-views-and-custom-page-size.md)). Language `0.13` added reusable `module_view` drawings, `sheet_template` descriptions, and page composition with `template` and `module_place` ([ADR-0068](../docs/adr/09-view/0068-reusable-module-drawings-and-sheet-templates.md)). These features remain available in language `0.14.0`; module-port wire endpoints draw declared project nets and do not redefine their root bindings.
 
 **All view-layer artifacts are advisory.** Project pages, module drawings, sheet templates, and composed pages contain geometry and references, not electrical or physical facts. Editing or deleting them can change view diagnostics and the advisory hash only; views never change project connectivity, PCB copper continuity, the normative project hash, or netlist output ([ADR-0068](../docs/adr/09-view/0068-reusable-module-drawings-and-sheet-templates.md) D1; [ADR-0069](../docs/adr/03-project/0069-project-level-logical-root-and-physical-board-mapping.md) D4–D5).
 
@@ -57,7 +57,7 @@ A page ID names a project drawing file; it does not select a mandatory role. `ma
 
 | Convention | Common page ID | Drawing |
 |---|---|---|
-| Project topology overview | Any ID (often `main`) | Module boxes and ports, plus links that reference declared root interconnects; component `place` rows are optional and may be absent |
+| Project topology overview | Any ID (often `main`) | Module boxes and ports, project-net wires between drawn module ports, plus links that reference declared root interconnects; component `place` rows are optional and may be absent |
 | Detail page | Any ID, including `main` | Any subset of project components placed with `place`, optionally alongside module or interconnect drawings |
 
 - One file is one print page. The page ID is a stable drawing reference, not a logical boundary or board identity.
@@ -123,7 +123,7 @@ All three types live under `views/`, distinguished by directory and suffix (`.vi
 | `port` | Project-port symbols | No |
 | `text` | Free annotation text | No |
 
-`place` is optional. A topology-only overview may contain module boxes, module ports, and interconnect drawings without any component placements. Segment headers are reserved words (`teda.md` §3). Sections use fixed columns and do not use colons or continuation lines.
+`place` is optional. A topology-only overview may contain module boxes, module ports, project-net wires between those ports, and interconnect drawings without any component placements. Segment headers are reserved words (`teda.md` §3). Sections use fixed columns and do not use colons or continuation lines.
 
 The `module` and `module_port` sections were added in language `0.12`; `module_place` was added in `0.13` ([ADR-0068](../docs/adr/09-view/0068-reusable-module-drawings-and-sheet-templates.md) D4). The project `interconnect` drawing section requires language `0.14`. A page must not mix `module_place` with legacy `module` / `module_port` sections.
 
@@ -255,7 +255,7 @@ The optional `interconnect` section draws root interconnects on a project page. 
 
 ```teda
 interconnect
-  ic1  M1.SYS_OUT  M2.SYS_IN  [130.0,50.0]  0
+  intconn1  M1.SYS_OUT  M2.SYS_IN  [130.0,50.0]  0
 ```
 
 - `interconnect_id` must name an interconnect declared by the project's root `design/sch/main.teda` `interconnects` section. The endpoint IDs must exactly restate that root row, in its declared order.
@@ -279,18 +279,18 @@ wire
 | 列 | 说明 |
 |---|---|
 | `net` | Project net ID, declared by `design/sch/main.teda` in its `nets` section |
-| `from_endpoint` | Start: a project component pin reference, a project-port ID drawn on this page, or a junction declared on this page |
+| `from_endpoint` | Start: a project component pin reference, a module-port reference, a project-port ID drawn on this page, or a junction declared on this page |
 | `to_endpoint` | End point, with the same endpoint forms |
 | `bend` | Zero or more ordered bend coordinates (mm), each one `[x,y]` cell |
 
 - `@x,y` **不是合法 wire endpoint**。历史文件必须把每个匿名坐标提升为命名 junction，并在 `junction` 段声明其坐标；实现不得静默把旧端点解释成 junction。
 - A component-pin endpoint refers to a project component instance and must belong to the row's declared project net. A project-port endpoint must be declared by the project root and drawn in this page's `port` section. A junction is a page-local drawing node only.
-- Module ports are drawn as project ports by `module_port`; a project-level join between ports is drawn only by an `interconnect` row (§4.4), never by an ordinary `wire` row. Drawing either cannot create or alter the root's net membership or interconnect endpoints.
-- On composed pages, a project port may be positioned by a placed module drawing's `port` row and its placement transform (§14.3); that drawing remains advisory.
-- Wires must not cross a module frame except at a project-port endpoint on its boundary (`view.wire-crosses-module`, §9.1).
-- Wire geometry joins the resolved endpoint positions (pins, project ports, or junctions), in order through its bends. Endpoint identity is not a coordinate alias.
+- A module-port endpoint names an interface of a project module instance. Its module definition must declare the port, the root must bind it to the row's project net, and the page must draw that port in `module_port` (or resolve it through a placed module drawing). A wire between module ports draws the declared project net; a root-declared `interconnect` row remains the separate marker for an explicit cross-PCB path. Neither drawing can create or alter root net membership or interconnect endpoints.
+- On composed pages, a module-port endpoint may be positioned by a placed module drawing's `port` row and its placement transform (§14.3); that drawing remains advisory.
+- Wires must not cross a module frame except at that module's own module-port endpoint on its boundary (`view.wire-crosses-module`, §9.1).
+- Wire geometry joins the resolved endpoint positions (pins, module ports, project ports, or junctions), in order through its bends. Endpoint identity is not a coordinate alias.
 - One `wire` row is one visual edge of a declared project net. Junctions are drawing-graph nodes, not project-net members, and do not change root connectivity.
-- Pin and project-port endpoints must agree with the root project net; junctions are page-local drawing nodes. Different nets cannot share a junction.
+- Pin, module-port and project-port endpoints must agree with the root project net; junctions are page-local drawing nodes. Different nets cannot share a junction.
 - The page's drawing graph is checked for dangling endpoints, geometric gaps, disconnected required members, isolated junctions, and invalid junction degree. These checks concern drawing fidelity only; they do not change project connectivity. Geometric crossings between different nets do not connect them.
 - With Review App Re-anchor wires disabled, moving or rotating a pin does not change endpoint identity or author-written bends; affected nets are stale until explicitly repaired with `view rewire`. When enabled, pin identity is retained and endpoints follow the existing re-anchor rule.
 - **只走 90 度**：每一段必须平行于坐标轴，违反即报 `view.wire-diagonal`（§9.2）。
@@ -551,10 +551,10 @@ module_port
   M2.SYS_IN    [150.0,50.0]
 
 interconnect
-  ic1  M1.SYS_OUT  M2.SYS_IN  [130.0,50.0]  0
+  intconn1  M1.SYS_OUT  M2.SYS_IN  [130.0,50.0]  0
 ```
 
-This topology-only example intentionally has no `place` section. It is valid when the project root declares module instances `M1` and `M2`, binds both declared module ports to the same project net, and declares interconnect `ic1` with exactly these ordered endpoints. The page draws that root-declared link; it does not create a net membership or a physical path. The physical PCB assignments and any copper continuity are described separately by the PCB files.
+This topology-only example intentionally has no `place` section. It is valid when the project root declares module instances `M1` and `M2`, binds both declared module ports to the same project net, and declares interconnect `intconn1` with exactly these ordered endpoints. The page draws that root-declared link; it does not create a net membership or a physical path. The physical PCB assignments and any copper continuity are described separately by the PCB files.
 
 ### 10.4 自定义页尺寸正例
 

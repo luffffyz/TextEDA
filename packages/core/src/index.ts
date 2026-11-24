@@ -70,6 +70,7 @@ export {
   type CurrentFacts,
   type CurrentReport,
 } from "./design/current.ts";
+export { checkAnalyses, type AnalysisDocument } from "./design/analysis.ts";
 
 export {
   checkCurrentTraceWidths,

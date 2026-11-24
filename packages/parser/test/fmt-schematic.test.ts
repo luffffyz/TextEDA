@@ -59,7 +59,7 @@ describe("canonical form (schematic)", () => {
 
   test("section order is fixed", () => {
     const order = [...canonical.matchAll(/^(\w+)$/gm)].map((m) => m[1]!);
-    expect(order).toEqual(["modules", "nets", "ports", "constraints", "interconnects"]);
+    expect(order).toEqual(["modules", "nets", "ports", "external_power", "constraints", "interconnects"]);
   });
 
   test("module UID values survive formatting unchanged", () => {

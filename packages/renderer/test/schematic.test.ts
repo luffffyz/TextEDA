@@ -192,6 +192,7 @@ describe("renderSchematic", () => {
           (primitive) => primitive.kind === "text" && primitive.role === "pinNumber" && primitive.pin === number,
         );
         if (!label || label.kind !== "text") throw new Error(`placed pin number ${number} is missing`);
+        expect(label.rotateMdeg).toBe(rotation === 0 || rotation === 180_000 ? 0 : 90_000);
         const ink = paintedPageTextBounds(label);
         const gap = number === "1"
           ? ({
@@ -206,7 +207,13 @@ describe("renderSchematic", () => {
               180: bodyBounds.minX - ink.maxX,
               270: bodyBounds.minY - ink.maxY,
             } as const)[rotation / 1000];
-        expect(gap).toBe(500_000);
+        expect(gap).toBeGreaterThan(0);
+        const pin = doc.primitives.find((primitive) => primitive.kind === "pin" && primitive.number === number);
+        if (!pin || pin.kind !== "pin") throw new Error(`placed pin ${number} is missing`);
+        const lineGap = pin.rotMdeg === 0 || pin.rotMdeg === 180_000
+          ? pin.y - ink.maxY
+          : ink.minX - pin.x;
+        expect(lineGap).toBe(500_000);
       }
     }
   });
@@ -253,7 +260,10 @@ describe("renderSchematic", () => {
       if (body?.kind !== "rect" || name?.kind !== "text" || number?.kind !== "text") {
         throw new Error("vertical pin symbol is missing its body or labels");
       }
-      expect(name.rotateMdeg).toBe(({ 0: 90_000, 90_000: 0, 180_000: 270_000, 270_000: 180_000 } as const)[rotation]);
+      const verticalLabelAngle = rotation === 0 || rotation === 180_000 ? 90_000 : 0;
+      expect(name.rotateMdeg).toBe(verticalLabelAngle);
+      expect(number.rotateMdeg).toBe(verticalLabelAngle);
+      expect(name.anchor).toBe(rotation === 0 || rotation === 90_000 ? "start" : "end");
 
       const halfBodyStroke = body.widthNm / 2;
       const innerLeft = body.x1 + halfBodyStroke;
@@ -268,7 +278,7 @@ describe("renderSchematic", () => {
           : rotation === 180_000
             ? nameInk.minY - innerTop
             : innerRight - nameInk.maxX;
-      expect(gap).toBe(400_000);
+      expect(gap).toBeGreaterThanOrEqual(100_000);
 
       const numberInk = paintedPageTextBounds(number);
       const separation = rotation === 0

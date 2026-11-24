@@ -36,6 +36,22 @@ flowchart LR
 | Prototype | test plan + measured data | key metrics met |
 | Certification / production | compliance report + DFM/DFA | pass |
 
+## Analysis reports
+
+Analysis evidence is Markdown outside the TextEDA language and IR. Store project-wide reports in
+`docs/analysis/<name>.md`. The first three lines are the machine-readable header, in any order:
+
+```text
+source_hash: <the current project hash>
+tool: <name and version>
+corner: <process / temperature / model>
+```
+
+The rest of the file is Markdown prose containing assumptions, conclusions and artifact references.
+`texteda check` compares `source_hash` with the current project hash. A mismatch produces a warning,
+not an error; the report is stale evidence, not proof that the design is invalid. A malformed or
+missing header is also diagnosed without evaluating the report's conclusion.
+
 ## Four judgments that go against intuition
 
 1. **The flow is a loop, not a line.** PCB conclusions on SI/PI/thermal/EMC send work back to the

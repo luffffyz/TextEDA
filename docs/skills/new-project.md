@@ -248,7 +248,7 @@ nets
   SYS:  M1.SYS_OUT  M2.SYS_IN
 
 interconnects
-  ic1  M1.SYS_OUT  M2.SYS_IN
+  intconn1  M1.SYS_OUT  M2.SYS_IN
 ```
 
 The syntax and ownership rules are in [ADR-0069](../adr/03-project/0069-project-level-logical-root-and-physical-board-mapping.md),

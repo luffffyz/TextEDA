@@ -312,6 +312,10 @@ export interface Schematic {
    */
   ports?: Port[];
   /**
+   * Root port ids explicitly declared as power supplied from outside the project. This fact is the only root-level exception to net.power-undriven.
+   */
+  external_power_ports?: string[];
+  /**
    * Bus definition, declaring a group of project nets as one bus.
    */
   buses?: Bus[];

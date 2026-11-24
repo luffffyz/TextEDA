@@ -37,7 +37,7 @@
 
 ## F3. 原理图的 SVG 渲染（sch renderer）
 
-**Current status**: schematic print-page rendering is **implemented**. `packages/renderer`'s `renderSchematic(view: SchematicView, instances)` draws the view IR as an `SvgDoc` (sheet frame, placed symbols, orthogonal wires, labels, ports, and annotations); callers resolve each `place.instance_id` to symbol IR and device-pin facts, so the renderer still does not touch the filesystem or perform layout. `bun run preview view <page_id>` renders a page; the reference project is module-first: it has one composed page, `views/main.view.teda`, which places the `charger-power`, `buck-5v` and `mcu-board` module drawings on an A2 template and draws the root interconnects. The `buck-5v` drawing is wired; the other two are placement studies whose wires are filled in net by net during review. **Not implemented**: one-time manual comparison with `.kicad_sch`. The old status is recorded in [ADR-0036](adr/09-view/0036-our-own-reference-renderer.md) (symbols/footprints landed first). **Current rules (2026-10-25)**: the `view` domain has nine codes; the latest two are `view.text-on-wire` (wires crossing text, including fields drawn by symbols) and `view.wire-diagonal` (wires must use only 90-degree segments); the view coordinate grid was consequently refined from 0.1 mm to 0.01 mm, because 1.27 mm pin offsets otherwise cannot express orthogonal exits.
+**Current status**: schematic print-page rendering is **implemented**. `packages/renderer`'s `renderSchematic(view: SchematicView, instances)` draws the view IR as an `SvgDoc` (sheet frame, module frames, placed symbols, orthogonal wires, labels, ports, interconnect markers, and annotations); callers resolve each `place.instance_id` to symbol IR and device-pin facts, so the renderer still does not touch the filesystem or perform layout. `bun run preview view <page_id>` renders a page; the reference project now uses `views/main.view.teda` as a topology overview with module boxes, selected module-port endpoints, project-net wires and root interconnect markers. The reusable module drawings remain available under `views/modules/` for focused review. **Not implemented**: one-time manual comparison with `.kicad_sch`. The old status is recorded in [ADR-0036](adr/09-view/0036-our-own-reference-renderer.md) (symbols/footprints landed first). **Current rules (2026-10-25)**: the `view` domain has nine codes; the latest two are `view.text-on-wire` (wires crossing text, including fields drawn by symbols) and `view.wire-diagonal` (wires must use only 90-degree segments); the view coordinate grid was consequently refined from 0.1 mm to 0.01 mm, because 1.27 mm pin offsets otherwise cannot express orthogonal exits.
 
 **为什么现在做**：
 
@@ -1215,156 +1215,47 @@ the same ends. The wire's bends move, so the page's advisory hash changes and no
 
 ## F72. A top pin's vertical name reads toward its pin
 
-**Status**: Proposed (2026-11-14). No ADR yet; this entry records the asymmetry, not a decision.
-
-**Current state**: every visible-body vertical pin-name label is rotated exactly `90_000`
-millidegrees and uses `anchor: "start"`, so the name reads the same way on every vertical pin —
-upward on the sheet. The label is placed against the inner body edge on the pin's side, so a bottom
-pin's name starts at its pin and reads inward, while a top pin's name ends at its pin and reads
-outward. The two are not mirror images of each other.
-[ADR-0054](adr/09-view/0054-vertical-pin-name-labels-always-rotate-toward-their-pins.md) D3 records
-the rule; the asymmetry is what it costs.
-
-**To do**:
-
-1. Decide whether a top pin's name should read downward — the mirror of a bottom pin's — or whether
-   one reading direction for every vertical pin is the right convention. The second is what the
-   renderer does today, and it is the convention KiCad's own vertical pin names use.
-2. If the decision is the mirror, change the rotation for `270°` pins and accept that every symbol
-   with a top pin changes its rendered glyph orientation; the reference library's previews change
-   with it.
-3. If the decision is "one direction", write it into the ADR in the first place, so the rule reads as
-   a convention rather than as an oversight.
-
-**Involved files**: `packages/renderer/src/symbol.ts`,
-`packages/renderer/test/symbol-placement.test.ts`, `spec/symbol.md`,
-`docs/adr/09-view/0053-pin-name-body-clearance-is-measured-from-symbol-body-bounds.md`,
-`docs/adr/09-view/0054-vertical-pin-name-labels-always-rotate-toward-their-pins.md`.
-
-**Acceptance**:
-
-- The decision is recorded and the renderer matches it.
-- The renderer test covers a bottom pin and a top pin and states which end of the name is nearest the
-  pin.
-
-**Note**: this is a reference-renderer convention only. The symbol source has no text-position or
-rotation field, and the KiCad exporter is a separate output path
-([ADR-0054](adr/09-view/0054-vertical-pin-name-labels-always-rotate-toward-their-pins.md) D5).
+**Status**: Implemented (2026-11-22). [ADR-0054](adr/09-view/0054-vertical-pin-name-labels-always-rotate-toward-their-pins.md) D4 keeps one fixed reading direction for vertical pin names in the symbol's own frame; schematic placement normalizes pin-label readability without changing that local convention.
 
 ## F73. A symbol placed upside down prints its pin labels upside down
 
-**Status**: Proposed (2026-11-14). No ADR yet; this entry records the question, not a decision.
-
-**Current state**: on a schematic print page a pin is **one unit**: its line, its number and its name
-turn together with the symbol, and the number and the name always read along the line
-([ADR-0050](adr/09-view/0050-pin-number-placement-is-a-renderer-convention.md),
-[ADR-0054](adr/09-view/0054-vertical-pin-name-labels-always-rotate-toward-their-pins.md)). A symbol
-placed at `90°` therefore lies all three down, and a symbol placed at `180°` or `270°` turns all
-three upside down — the pin numbers and pin names read bottom-up on the sheet.
-
-The PCB layer already forbids exactly that for its own text: "text is never printed upside down" —
-the baseline direction is the placement rotation plus the field's own rotation, and a baseline
-pointing left is turned another half turn about its centred anchor (`spec/pcb.md` §4.11,
-[ADR-0018](adr/05-pcb/0018-copper-fill-uses-a-geometry-kernel.md) D10). The schematic layer has no
-counterpart, so the two layers disagree: a board's silkscreen never reads upside down, while a
-symbol's pin labels do.
-
-The reference project does not show it yet: every symbol with visible pin labels is placed at `0°`,
-and the symbols placed at `90°` and `270°` are passives whose symbols hide their pin numbers and
-names.
-
-**To do**:
-
-1. Decide whether the schematic layer gets the same rule. The two candidate rules pull against each
-   other. "A pin is one unit that turns together" says the label reads along its pin line, even when
-   that means upside down. "Text is never upside down" says the label stays readable on the sheet,
-   even when that means it no longer reads along the line.
-2. If the schematic side adopts the PCB rule, say what it costs. The label's rotation stops being
-   the pin's, so a symbol's pin numbers and names no longer all point the same way as their lines,
-   and the "one unit" framing has to be weakened. The rendering change is small — one rotation term
-   in the schematic placer — but every symbol placed at `180°` or `270°` redraws, and the number's
-   and the name's rotations would have to be decided together, not one at a time.
-3. If the schematic side keeps the pin as one unit, say so explicitly, and say why the difference
-   from the PCB side is deliberate: a schematic is read by someone following a net, and a pin's label
-   reads along its pin; a board is read by someone looking for a part number, and the silkscreen has
-   to stay upright.
-4. Decide where the rule lives. The "one unit" framing is currently spread across ADR-0050 (the
-   number), ADR-0054 (the name) and ADR-0031 (the symbol's own geometry). One record that states it
-   once would keep it from being re-derived three times.
-
-**Involved files**: `packages/renderer/src/schematic.ts`, `packages/renderer/src/symbol.ts`,
-`spec/schematic-view.md`, `spec/pcb.md`,
-`docs/adr/09-view/0050-pin-number-placement-is-a-renderer-convention.md`,
-`docs/adr/09-view/0054-vertical-pin-name-labels-always-rotate-toward-their-pins.md`,
-`docs/adr/05-pcb/0018-copper-fill-uses-a-geometry-kernel.md`, `packages/renderer/test/`.
-
-**Acceptance**:
-
-- The decision is recorded, and the schematic layer either never prints upside-down pin labels or
-  says that it may.
-- One record states the "a pin is one unit" rule, and the records that touch it point at it rather
-  than restating it.
-- A test covers a symbol placed at `180°` and at `270°` and states what a reader sees.
-
-**Note**: this is a drawing-legibility question, not a connectivity one. Nothing here changes the
-IR, the symbol facts, or the export.
+**Status**: Implemented (2026-11-22). [ADR-0054](adr/09-view/0054-vertical-pin-name-labels-always-rotate-toward-their-pins.md) D1 establishes page-level label orientation: horizontal pin lines use horizontal text and vertical pin lines use `90°` text, with half-turn anchors corrected as needed. Pin numbers stay above horizontal lines and to the right of vertical lines; pin names retain their symbol-local body-side placement. This changes only the renderer's drawing; it does not change connectivity, source facts, or exports.
 
 ---
 
 ## F74. The stale-analysis check (ADR-0040's landing)
 
-**Status**: Proposed (2026-11-14). The decision is settled; the implementation is not.
+**Status**: Implemented (2026-11-22). The decision is settled and the project-wide implementation is
+in place.
 
-**Current state**: a simulation report is not part of the design. It *points at* a design version:
-the header carries `source_hash`, `tool` and `corner`, the body carries the prose
-([ADR-0040](adr/10-process/0040-process-entities-outside-the-language.md) D3). When the design's
-hash no longer matches the one the analysis recorded, the conclusion is no longer verified against
-the current version — and the checker is supposed to say so, as a **warning**: the design is not
-wrong, the evidence is old (D4).
+**Current state**: analysis reports stay outside the design and point at a project version. Store
+Markdown reports under `docs/analysis/*.md`; the first three lines carry `source_hash`, `tool` and
+`corner`, and the body carries the prose ([ADR-0040](adr/10-process/0040-process-entities-outside-the-language.md)
+D3). `texteda check` compares the recorded hash with the current project hash. A mismatch is the
+`design.analysis-stale` warning: the design is not wrong, the evidence is old. A malformed or
+missing header is the `design.analysis-header-invalid` warning and never crashes the checker.
 
-None of that is built. There is no parser for the header, no diagnostic code, and no rule in
-`packages/core` that reads an analysis document. The header format exists only in ADR-0040's
-prose; `AGENTS.md` §11 question 12 records the decision as settled, which reads as a claim of
-implementation it is not.
+**Implemented behavior**:
 
-**Why it is not urgent**: nothing in the repository produces an analysis report yet, so there is
-nothing that can be stale. The cost of the check is a small parser (three header lines) plus the
-project hash, which the tree builder already computes.
+1. Reports are loaded deterministically from the top-level Markdown files in `docs/analysis`; the
+   missing directory is silent.
+2. The pure core checker parses the three non-empty `key: value` header lines, rejects malformed,
+   unknown, duplicate or missing fields, and reports the offending report line.
+3. The CLI compares each valid report with the project hash computed by the IR tree. Matching hashes
+   produce no analysis diagnostic; stale hashes name the report and current hash and do not create an
+   error. The conclusion is never evaluated.
 
-**Also the entry point for F83**: an analysis that reports per-path currents would let the
-checker gate a design against the limits it states, without any language change — which makes
-this parser the first thing that has to exist for that to be possible.
-
-**To do**:
-
-1. Say where an analysis report lives — a directory beside the project, or a path the design
-   names. ADR-0040 leaves this open.
-2. Parse the header: three `key: value` lines at the top of a Markdown file. A missing header, an
-   unparsable one and a missing `source_hash` are each a diagnostic, not a crash.
-3. Compute the design's hash — the project hash, since the project's one logical root is what an
-   analysis verifies (ADR-0006, ADR-0069 D1) — and compare it with the recorded one.
-4. Emit a **warning** when they differ, naming the analysis file and the current hash. No error:
-   the design is not wrong, the evidence is old.
-5. Emit nothing when they match. The check is "does the hash still match", never "is the conclusion
-   true".
-
-**Involved files**: `packages/core/src/**` (the check),
-`packages/ir/src/diagnostics/codes.ts` (a new code — codes are frozen once emitted, so this is a
-new code and not a change to one), `packages/cli/src/check.ts` (wiring it into `texteda check`),
-`docs/guides/design-flow.md` (the header format and where reports live),
-`docs/adr/10-process/0040-process-entities-outside-the-language.md`.
+**Involved files**: `packages/core/src/design/analysis.ts`, `packages/cli/src/analysis.ts`,
+`packages/cli/src/check.ts`, `packages/ir/src/diagnostics/codes.ts`,
+`docs/guides/design-flow.md`, `docs/adr/10-process/0040-process-entities-outside-the-language.md`.
 
 **Acceptance**:
 
-- A project with an analysis report whose hash no longer matches produces exactly one warning that
-  names the report and the current hash, and the check still exits 0.
-- A project with an analysis report whose hash matches produces no diagnostic.
-- A report without a parsable header produces a diagnostic that says which line is wrong, not a
-  crash.
-- `bun run test` and `bun run typecheck` pass.
-
-**Note**: the language stays out of this. The analysis is a document with a header, not a
-description type — the whole point of ADR-0040 is that prose does not enter the contract layer.
+- A stale report produces exactly one warning that names the report and current hash, and the check
+  still exits 0.
+- A matching report produces no analysis diagnostic.
+- A malformed report produces a line-specific diagnostic, not a crash.
+- Core and CLI regression tests cover matching, stale and malformed reports.
 
 ---
 
@@ -1464,56 +1355,19 @@ reach.
 
 ## F77. The language cannot say that a net is driven from off the board
 
-**Status**: Proposed (2026-11-16). The ERC now asks the question; the language has no way to
-answer it.
+**Status**: Done (2026-11-23), [ADR-0082](adr/04-schematic/0082-external-power-is-an-explicit-root-port-fact.md).
 
-**Current state**: `net.power-undriven` (note) fires when a `power_in` pin sits on a net that
-nothing on that net drives. The source may sit behind a series element — the reference project's
-BQ24610 takes its VCC through R17 from AC_COMMON, so the tool sees an undriven rail — or off the
-board, where a rail enters through a connector. The rule is a note for exactly that reason: the
-tool sees one net and cannot judge where the driver is.
+**Delivered**: The project logical root now has an optional root-only `external_power` section. Each row names an existing root `port_id`; the schematic IR records the sorted ids as optional `external_power_ports`. Only those named ports' nets suppress `net.power-undriven`. Ordinary root ports still suppress only the single-member-net warning, and module ports do not prove external power.
 
-What it cannot do is let the answer be written down. A `port` says that a net leaves the module,
-and the root's ports are the project's edge, but nothing says that this edge is *fed from
-outside* rather than by something on the board. So every off-board-fed rail raises a note the
-author cannot answer, and the two ways to make it go away are both wrong: retype the pin as
-`passive`, or drop the type.
-
-**Why it matters**: a note that cannot be answered is a note people learn to ignore, and the ERC
-cannot tell "nobody drives this net" (a real error) from "the driver is off-board" (normal). The
-rule stays a note — the tool cannot judge the net — but the design should be able to say what it
-knows.
-
-**To do**:
-
-1. Decide the construct. The candidates: a root-level declaration that a net is fed from outside
-   the board; a direction on the project port ("this port receives power from outside"); a
-   library part for the source. The first two are language questions, the third is a library
-   question, and they are not the same decision.
-2. Whatever it is, it needs four things settled together: its name, where it may live (root
-   only, or any description), what it does to `net.power-undriven` (the note stops firing for
-   that net — or becomes something else), and how it lands in the IR. The IR must faithfully
-   project it (ADR-0026 D17), so a new shape means an `ir_version` bump with a migration note
-   (ADR-0006 D3).
-3. Then the checker consumes it: the ERC's `externallyDrivenNets` is already the seam where such
-   a fact would land (`packages/core/src/erc/connectivity.ts`).
-
-**Involved files**: `spec/teda.md` §7 (the logical root), `spec/teda.md` §9.1 (the pin electrical
-types), `packages/core/src/erc/connectivity.ts`, `packages/parser/src/schematic.ts`,
-`schemas/ir/<version>/schematic.schema.json`.
+**Why this shape**: A port is the auditable project boundary, while the explicit section distinguishes an adapter-fed entry from a battery input, a board-generated rail, or a downstream module port. The declaration is intentionally not a default for every power net.
 
 **Acceptance**:
 
-- A design whose rail enters through a connector can say so, and the rail raises no
-  `net.power-undriven`.
-- A design with a genuinely undriven rail still gets the note.
-- The construct is in the specification, in the IR and in the checker, and the IR version it
-  needs is bumped with its migration note.
+- A design whose rail enters through a connector can write `external_power` and raises no `net.power-undriven` for that net.
+- A genuinely undriven rail, including an unmarked root port, still gets the note.
+- The construct is in the specification, the v0.23 schematic IR schema, the parser, and the checker; language 0.20 records the additive syntax change. No migration is required for files that do not use the section.
 
-**Note**: the checker half already exists — the ERC reads the pin electrical types (2026-11-16).
-What is missing is the language: the ability to answer the question the rule asks. This is the
-language half of the second note of the 2026-11-16 design-method review
-(`docs/reviews/2026-11-16-design-method-r1.md`).
+**Involved files**: `spec/teda.md` §7.4.1, `docs/adr/04-schematic/0082-external-power-is-an-explicit-root-port-fact.md`, `packages/core/src/erc/connectivity.ts`, `packages/parser/src/schematic.ts`, `schemas/ir/v0.23/schematic.schema.json`.
 
 ---
 
