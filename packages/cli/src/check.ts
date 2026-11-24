@@ -115,6 +115,8 @@ export interface CheckResult {
   diagnostics: Diagnostic[];
   /** How far the electrical comparisons reached; absent when there was no root to compare. */
   coverage?: CheckCoverage;
+  /** Overall gate outcome, with errors taking precedence over incomplete coverage. */
+  status: "passed" | "failed" | "incomplete";
 }
 
 /**
@@ -143,17 +145,36 @@ export interface CheckCoverage {
 export interface CheckPayload extends DiagnosticsPayload {
   /** How far the electrical comparison reached. */
   coverage?: CheckCoverage;
+  /** Overall gate outcome. */
+  status: "passed" | "failed" | "incomplete";
 }
 
 /** Validate the project's logical root and all physical PCBs. */
 export function checkProject(root: string): CheckResult {
-  const { pcbs, diagnostics, coverage } = analyzeProject(root);
+  const result = analyzeProject(root);
   return {
     main: "main",
-    pcbs: pcbs.map(({ pcb }) => pcb),
-    diagnostics,
-    ...(coverage === undefined ? {} : { coverage }),
+    pcbs: result.pcbs.map(({ pcb }) => pcb),
+    diagnostics: result.diagnostics,
+    status: checkStatus(result.diagnostics, result.coverage),
+    ...(result.coverage === undefined ? {} : { coverage: result.coverage }),
   };
+}
+
+function checkStatus(
+  diagnostics: readonly Diagnostic[],
+  coverage?: CheckCoverage,
+): "passed" | "failed" | "incomplete" {
+  if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) return "failed";
+  if (
+    coverage === undefined ||
+    coverage.stress.compared < coverage.stress.total ||
+    coverage.dissipation.compared < coverage.dissipation.total ||
+    coverage.current.compared < coverage.current.total
+  ) {
+    return "incomplete";
+  }
+  return "passed";
 }
 
 /**
@@ -166,11 +187,11 @@ export function buildCheck(root: string): VerbResult<{ payload: CheckPayload; ma
   const result = checkProject(root);
   const payload: CheckPayload = {
     ...diagnosticsToPayload(result.diagnostics),
+    status: result.status,
     ...(result.coverage === undefined ? {} : { coverage: result.coverage }),
   };
-  // The project has errors when the command line would exit non-zero: that is the answer the
-  // caller needs, whether it is a person or a host's tool registry.
-  return { ok: payload.errorCount === 0, value: { payload, main: result.main, pcbs: result.pcbs } };
+  // The strict pass flag leaves the payload's status to distinguish failure from incompleteness.
+  return { ok: result.status === "passed", value: { payload, main: result.main, pcbs: result.pcbs } };
 }
 
 

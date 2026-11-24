@@ -710,7 +710,7 @@ interconnect_pins
 16. symbol（库文件存在时）：按 `spec/symbol.md` §7 执行；库级检查（与 `component` 的引脚号集合比对）不在这层。
 17. procurement（`procurement` 文件存在时，0.9）：按 `spec/procurement.md` §3.2 与 §7 执行。通用器件能解析且是通用器件、件能解析且是件、件有 `mpn`、件的 `params` 覆盖通用器件的、件的 `footprint` 等于通用器件的 `footprint`、件不是被工程派生件遮蔽的库件。**主料违反是 error，备料违反是 warning**（严格模式下 error）；源文件本身解析失败一律是 error。通用器件行没有选料 → warning（unsourced）；选中的件板上没用到 → warning。
 
-诊断格式：`file:line:col: <severity> <code>: <message>`；`--json` 输出同字段。严重级别：`error` / `warning`。
+Diagnostics use the format `file:line:col: <severity> <code>: <message>`; `--json` emits the same fields. Severity is `error` or `warning`. `texteda check` has three outcomes. Its machine payload always includes `status`: `passed`, `failed`, or `incomplete`. `failed` takes precedence when any error diagnostic exists; otherwise the result is `incomplete` when coverage is absent or any electrical comparison has `compared < total`; otherwise it is `passed`. Warnings and notes do not change this status. A comparison with `total: 0` is complete. The CLI exits `0` for `passed`, `1` for `failed`, `2` for usage errors, and `3` for `incomplete`. The host tool's `ok` is true only for `passed`; when false, the payload's `status` distinguishes `failed` from `incomplete` ([ADR-0083](../docs/adr/10-process/0083-check-reports-incomplete-coverage-as-a-distinct-outcome.md)). The review app displays the same project status alongside the findings.
 
 ---
 

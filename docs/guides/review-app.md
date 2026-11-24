@@ -43,7 +43,7 @@ the drawing.
 
 | Column | What it is |
 |---|---|
-| left | Folded by default. The project and its build hash, the drawings grouped by kind (print pages, module drawings, PCB canvases, library symbols, library footprints), what the current print page measures, then the findings from `texteda check` (errors, then warnings, then notes). The first five show; "show all N" opens the rest. A finding that names an object carries a **show** button: it takes the reviewer to that object on the drawing. |
+| left | Folded by default. The project and its build hash, the drawings grouped by kind (print pages, module drawings, PCB canvases, library symbols, library footprints), what the current print page measures, then the overall `texteda check` status and findings (errors, then warnings, then notes). The status is `passed`, `failed`, or `incomplete`; the first five findings show, and "show all N" opens the rest. A finding that names an object carries a **show** button: it takes the reviewer to that object on the drawing. |
 | right | The current drawing with explicit actions above it, and a status line naming the source file, the size, and what the drawing is made of. It also reports what the selection is: its project-level instance id, device, and the nets its pins land on. |
 
 There is no details panel. A selection's facts are the ones the status line already prints, and

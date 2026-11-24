@@ -3,7 +3,7 @@
 Status: Accepted
 Date: 2026-10-21
 Scope: Decides: the implementation stack, and the single entry point an agent uses — the generated contract reference and `texteda check`. Does not decide: what the checker enforces — see `spec/teda.md` §10.
-Related: [ADR-0003](../01-language/0003-diagnostic-error-codes.md), [ADR-0039](0039-licensing-and-open-standard.md), [ADR-0041](0041-documentation-has-one-authority-per-fact.md), [ADR-0045](0045-the-mcp-server-is-a-slice-we-write-ourselves.md)
+Related: [ADR-0003](../01-language/0003-diagnostic-error-codes.md), [ADR-0039](0039-licensing-and-open-standard.md), [ADR-0041](0041-documentation-has-one-authority-per-fact.md), [ADR-0045](0045-the-mcp-server-is-a-slice-we-write-ourselves.md), [ADR-0083](0083-check-reports-incomplete-coverage-as-a-distinct-outcome.md)
 Impact: `package.json`; `tsconfig.base.json`; `tsconfig.scripts.json`; `packages/ir/scripts/**`; `packages/ir/src/generated/**`; `scripts/**`; `docs/ir-reference.md`; `docs/api-reference/**`
 
 ## Background
@@ -223,7 +223,8 @@ contract-layer schema validation.
 - Diagnostics use the unified payload (code / severity / location / data); `--json` goes to
   stdout, the human-readable form goes to stderr.
 - Exit code: 1 if there is an error, 0 if there are only warnings (warnings do not block the
-  gate). Usage errors exit 2.
+  gate), 3 if there are no errors but electrical-comparison coverage is incomplete. Usage errors
+  exit 2. The payload status distinguishes `passed`, `failed`, and `incomplete` ([ADR-0083](0083-check-reports-incomplete-coverage-as-a-distinct-outcome.md)).
 - A device file that cannot be read, and a device file whose header id does not match the file
   name, both count as errors.
 

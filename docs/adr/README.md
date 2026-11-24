@@ -10,7 +10,7 @@ One flat counter, handed out in the order the records are written, starting at
 `0001`. A number names one record and nothing else: what a record is about is said by
 its folder, not by its number. A number is **never changed and never reused** — a link
 to `ADR-0006` names the same decision forever — so a new record takes the next free
-number and disturbs nothing that already exists. The next free number is `0083`.
+number and disturbs nothing that already exists. The next free number is `0084`.
 The sequence is not contiguous; gaps are normal.
 
 ## Retired
@@ -53,6 +53,7 @@ decision. Use the linked ADR itself for the rule, scope, rationale and current w
 - **Physical board**: [ADR-0016](05-pcb/0016-agent-first-pcb-description.md), [ADR-0017](05-pcb/0017-layout-and-routing-are-agent-driven.md), [ADR-0020](05-pcb/0020-connect-pairs-need-copper.md).
 - **View and review**: [ADR-0035](09-view/0035-the-view-layer-is-a-drawing.md), [ADR-0036](09-view/0036-our-own-reference-renderer.md), [ADR-0056](09-view/0056-the-review-app-has-one-interaction-surface.md).
 - **Agent surface**: [ADR-0038](10-process/0038-implementation-stack-and-agent-entry.md), [ADR-0044](10-process/0044-the-agent-surface-is-a-set-of-verbs.md), [ADR-0045](10-process/0045-the-mcp-server-is-a-slice-we-write-ourselves.md).
+- **Check outcome**: [ADR-0083](10-process/0083-check-reports-incomplete-coverage-as-a-distinct-outcome.md) defines incomplete electrical-comparison coverage as a distinct check outcome.
 
 ### Current contract by implementation layer
 
@@ -80,6 +81,7 @@ These are entry points, not exhaustive ownership lists. Follow each record's `Re
 - **IR**: [ADR-0005](02-ir/0005-ir-representation.md) → [ADR-0006](02-ir/0006-ir-shards-and-hashes.md) → shard-specific additions such as [ADR-0007](02-ir/0007-device-description-enters-the-ir.md) and [ADR-0066](02-ir/0066-symbol-and-footprint-shards-record-source-language-version.md).
 - **Renderer labels**: [ADR-0050](09-view/0050-pin-number-placement-is-a-renderer-convention.md) → [ADR-0051](09-view/0051-pin-number-clearance-is-measured-from-painted-ink.md) / [ADR-0052](09-view/0052-pin-number-body-clearance-is-measured-from-symbol-body-bounds.md) → [ADR-0053](09-view/0053-pin-name-body-clearance-is-measured-from-symbol-body-bounds.md) / [ADR-0054](09-view/0054-vertical-pin-name-labels-always-rotate-toward-their-pins.md).
 - **Agent and host surface**: [ADR-0044](10-process/0044-the-agent-surface-is-a-set-of-verbs.md) → [ADR-0045](10-process/0045-the-mcp-server-is-a-slice-we-write-ourselves.md) and [ADR-0046](10-process/0046-a-host-is-entered-once.md) → picture routing in [ADR-0047](10-process/0047-the-picture-reaches-a-host-by-three-routes.md).
+- **Check outcome**: [ADR-0038](10-process/0038-implementation-stack-and-agent-entry.md) → [ADR-0083](10-process/0083-check-reports-incomplete-coverage-as-a-distinct-outcome.md) adds an incomplete-coverage exit status shared by the CLI and tool adapter.
 
 ## Language
 
@@ -212,3 +214,4 @@ These are entry points, not exhaustive ownership lists. Follow each record's `Re
 | [ADR-0045](10-process/0045-the-mcp-server-is-a-slice-we-write-ourselves.md) | The MCP Server Is a Slice We Write Ourselves | Accepted | 2026-10-29 |
 | [ADR-0046](10-process/0046-a-host-is-entered-once.md) | A Host Is Entered Once — One Route for the Tools, One Surface for the Picture | Accepted | 2026-10-29 |
 | [ADR-0047](10-process/0047-the-picture-reaches-a-host-by-three-routes.md) | The Picture Reaches a Host by Three Routes, and a Host-Native Plugin Is Written Only Where Nothing Else Reaches | Accepted | 2026-10-30 |
+| [ADR-0083](10-process/0083-check-reports-incomplete-coverage-as-a-distinct-outcome.md) | `check` Reports Incomplete Coverage as a Distinct Outcome | Accepted | 2026-11-24 |

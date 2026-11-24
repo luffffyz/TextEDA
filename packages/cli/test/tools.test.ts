@@ -85,16 +85,18 @@ describe("the tool catalogue", () => {
       expect(tool).toBeDefined();
 
       const command = run(testCase.args.map((arg) => (arg === "PROJECT" ? dir : arg)));
-      assertRan(command, testCase.args.join(" "));
+      const checkIncomplete = testCase.tool === "texteda_check";
+      expect(command.code).toBe(checkIncomplete ? 3 : 0);
+      if (!checkIncomplete) assertRan(command, testCase.args.join(" "));
 
       const call = { ...testCase.call };
       for (const [key, value] of Object.entries(call)) {
         if (value === "PROJECT") call[key] = dir;
       }
       const result = tool!.run(call);
-      expect(result.ok).toBe(true);
-
+      expect(result.ok).toBe(!checkIncomplete);
       expect(result.value).toEqual(JSON.parse(command.stdout));
+      if (checkIncomplete) expect(result.value).toHaveProperty("status", "incomplete");
     }
   });
 

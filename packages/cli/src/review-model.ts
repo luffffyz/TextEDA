@@ -851,7 +851,8 @@ export function buildReviewModel(root: string): ReviewModel {
     drawings.push(reviewModuleDrawing(drawing));
   }
 
-  const diagnostics = checkProject(root).diagnostics.map(reviewDiagnostic);
+  const check = checkProject(root);
+  const diagnostics = check.diagnostics.map(reviewDiagnostic);
   const tree = buildIrTree(root);
   const hash = tree.projectHash;
   return {
@@ -860,6 +861,7 @@ export function buildReviewModel(root: string): ReviewModel {
     boards,
     drawings,
     diagnostics,
+    checkStatus: check.status,
     sources: tree.identity.identities,
   };
 }

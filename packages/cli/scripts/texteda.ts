@@ -201,11 +201,13 @@ function runCheck(args: ParsedArgs): void {
       `Checked the project schematic and ${pcbs.length} PCBs: ${payload.errorCount} errors, ${payload.warningCount} warnings, ${payload.noteCount} notes` +
         ` (stages: parse ${byStage.parse} · contract ${byStage.contract} · design ${byStage.semantic})`,
     );
+    console.error(`Check status: ${payload.status}`);
     // The last line says what the run did not check: an instance that was not compared is not an
     // instance that passed (ADR-0026 D13), so the report must not end on a green summary.
     for (const line of coverageLines(payload.coverage)) console.error(line);
   }
-  if (payload.errorCount > 0) process.exit(1);
+  if (payload.status === "failed") process.exit(1);
+  if (payload.status === "incomplete") process.exit(3);
 }
 
 /**

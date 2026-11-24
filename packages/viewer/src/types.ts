@@ -278,6 +278,8 @@ export interface ReviewModel {
    * (ADR-0048).
    */
   drawings: ReviewDrawing[];
+  /** Project-wide `texteda check` gate outcome, shown alongside its diagnostics. */
+  checkStatus: "passed" | "failed" | "incomplete";
   diagnostics: ReviewDiagnostic[];
   /** Identity → source locations (ADR-0004 D6); advisory, derived from the same parse as the IR. */
   sources: ReviewSources;

@@ -925,8 +925,8 @@ function findingTarget(diagnostic: ReviewDiagnostic): { drawing: string; highlig
 function renderDiagnostics(): void {
   const counts = { error: 0, warning: 0, note: 0 };
   for (const diagnostic of model.diagnostics) counts[diagnostic.severity] += 1;
-  frame.diagSummary.textContent = `${counts.error} errors · ${counts.warning} warnings · ${counts.note} notes`;
-  frame.diagSummary.className = `diag-summary ${counts.error > 0 ? "has-error" : counts.warning > 0 ? "has-warning" : ""}`;
+  frame.diagSummary.textContent = `${model.checkStatus} · ${counts.error} errors · ${counts.warning} warnings · ${counts.note} notes`;
+  frame.diagSummary.className = `diag-summary ${model.checkStatus === "failed" ? "has-error" : model.checkStatus === "incomplete" ? "has-warning" : ""}`;
 
   frame.diagList.textContent = "";
   const sorted = [...model.diagnostics].sort((a, b) => severityRank(a) - severityRank(b));

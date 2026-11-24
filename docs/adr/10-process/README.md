@@ -19,6 +19,7 @@ How the project itself is run: the implementation stack and the agent's entry po
 6. [0045](0045-the-mcp-server-is-a-slice-we-write-ourselves.md) — the MCP server is a slice we write ourselves.
 7. [0046](0046-a-host-is-entered-once.md) — a host is entered once per half: one route for the tools, one surface for the picture.
 8. [0047](0047-the-picture-reaches-a-host-by-three-routes.md) — the picture reaches a host by three routes, and host-native code is written only where nothing else reaches.
+9. [0083](0083-check-reports-incomplete-coverage-as-a-distinct-outcome.md) — `check` reports incomplete electrical-comparison coverage as a distinct outcome.
 
 ## Records
 
@@ -32,3 +33,4 @@ How the project itself is run: the implementation stack and the agent's entry po
 | [ADR-0045](0045-the-mcp-server-is-a-slice-we-write-ourselves.md) | The MCP Server Is a Slice We Write Ourselves | Accepted | 2026-10-29 |
 | [ADR-0046](0046-a-host-is-entered-once.md) | A Host Is Entered Once — One Route for the Tools, One Surface for the Picture | Accepted | 2026-10-29 |
 | [ADR-0047](0047-the-picture-reaches-a-host-by-three-routes.md) | The Picture Reaches a Host by Three Routes, and a Host-Native Plugin Is Written Only Where Nothing Else Reaches | Accepted | 2026-10-30 |
+| [ADR-0083](0083-check-reports-incomplete-coverage-as-a-distinct-outcome.md) | `check` Reports Incomplete Coverage as a Distinct Outcome | Accepted | 2026-11-24 |

@@ -18,6 +18,9 @@ describe("review model", () => {
   const model = buildReviewModel(referenceProject);
   const board = (id: string) => model.boards.find((candidate) => candidate.id === id);
 
+  test("the review model carries the project's check outcome", () => {
+    expect(model.checkStatus).toBe("incomplete");
+  });
   test("the logical schematic root is listed and drawn", () => {
     expect(model.boards.map((candidate) => candidate.id).sort()).toEqual(["main"]);
   });

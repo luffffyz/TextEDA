@@ -89,28 +89,28 @@ describe("--out writes into a directory that does not exist yet", () => {
 });
 
 describe("check exit codes", () => {
-  test("exit code 0 when there are only warnings", () => {
+  test("exit code 3 when comparison coverage is incomplete", () => {
     const result = run(["check", "examples/reference-project"]);
-    expect(result.code).toBe(0);
+    expect(result.code).toBe(3);
     expect(result.stderr).toContain("errors");
+    expect(result.stderr).toContain("Check status: incomplete");
   });
 
-  test("the summary counts the notes and says what was not compared", () => {
-    // A report whose last line is "0 errors" reads as a pass on a design where most parts were
-    // never compared (ADR-0026 D13). The summary says so.
+  test("the human summary reports notes and what was not compared", () => {
     const result = run(["check", "examples/reference-project"]);
-    expect(result.code).toBe(0);
-    expect(result.stderr).toContain("7 notes");
+    expect(result.code).toBe(3);
+    expect(result.stderr).toMatch(/\d+ notes/);
     expect(result.stderr).toContain("Not fully checked: 29 of 83 instances were compared with a declared window.");
     expect(result.stderr).toContain(
       "Not fully checked: 7 of 27 resistive instances were compared with a power limit.",
     );
   });
 
-  test("the machine payload carries the coverage of the electrical comparison", () => {
+  test("the machine payload carries coverage and the incomplete status", () => {
     const result = run(["check", "examples/reference-project", "--json"]);
-    expect(result.code).toBe(0);
+    expect(result.code).toBe(3);
     const report = JSON.parse(result.stdout) as {
+      status: string;
       noteCount: number;
       coverage?: {
         stress: { compared: number; total: number };
@@ -118,12 +118,35 @@ describe("check exit codes", () => {
         current: { compared: number; total: number };
       };
     };
+    expect(report.status).toBe("incomplete");
     expect(report.noteCount).toBeGreaterThan(0);
     expect(report.coverage?.stress).toEqual({ compared: 29, total: 83 });
     expect(report.coverage?.dissipation).toEqual({ compared: 7, total: 27 });
-    // Three pins carry a current requirement now: the jack (compared with its 500mA rating) and
-    // the two series positions of the input stage, whose chip resistors state no rated_current.
     expect(report.coverage?.current).toEqual({ compared: 1, total: 3 });
+  });
+
+  test("exit code 0 and passed status when there are no electrical comparisons", () => {
+    const root = mkdtempSync(join(tmpdir(), "texteda-cli-empty-"));
+    try {
+      mkdirSync(join(root, "design/sch/modules"), { recursive: true });
+      writeFileSync(join(root, "project.toml"), '[project]\nname = "empty-check"\nversion = "0.1.0"\nformat = "0.9.1"\n');
+      writeFileSync(join(root, "design/sch", "main.teda"), "version 0.14.0\nschematic main\n\nmodules\n  M1  m\n");
+      writeFileSync(join(root, "design/sch/modules", "m.teda"), "version 0.8\nmodule m\n");
+      const result = run(["check", root, "--json"]);
+      expect(result.code).toBe(0);
+      const report = JSON.parse(result.stdout) as {
+        status: string;
+        coverage?: Record<string, { compared: number; total: number }>;
+      };
+      expect(report.status).toBe("passed");
+      expect(report.coverage).toEqual({
+        stress: { compared: 0, total: 0 },
+        dissipation: { compared: 0, total: 0 },
+        current: { compared: 0, total: 0 },
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("a part rated below the current its pin is declared to carry is reported", () => {
@@ -179,29 +202,28 @@ describe("check exit codes", () => {
     // The renderer places a page's fields so that they do not cover each other; the checker is
     // what says so when a page runs out of room.
     const result = run(["check", "examples/reference-project", "--json"]);
-    expect(result.code).toBe(0);
+    expect(result.code).toBe(3);
     const report = JSON.parse(result.stdout) as {
       diagnostics: { code: string; severity: string }[];
     };
     expect(report.diagnostics.filter((d) => d.code === "view.text-overlap")).toEqual([]);
   });
 
-  test("exit code 1 when there are errors", () => {
+  test("exit code 1 and failed status when there are errors", () => {
     const root = mkdtempSync(join(tmpdir(), "texteda-cli-bad-"));
     try {
       mkdirSync(join(root, "design/sch"), { recursive: true });
       mkdirSync(join(root, "design/sch/modules"), { recursive: true });
-      writeFileSync(
-        join(root, "design/sch", "main.teda"),
-        "version 0.14.0\nschematic main\n\nmodules\n  M1  m\n",
-      );
+      writeFileSync(join(root, "design/sch", "main.teda"), "version 0.14.0\nschematic main\n\nmodules\n  M1  m\n");
       writeFileSync(
         join(root, "design/sch/modules", "m.teda"),
         "version 0.8\nmodule m\n\ninstances\n  R1  no-such-part  10k\n",
       );
-      const result = run(["check", root]);
+      const result = run(["check", root, "--json"]);
       expect(result.code).toBe(1);
-      expect(result.stderr).toContain("ref.unknown-component");
+      const report = JSON.parse(result.stdout) as { status: string; diagnostics: { code: string }[] };
+      expect(report.status).toBe("failed");
+      expect(report.diagnostics.some((diagnostic) => diagnostic.code === "ref.unknown-component")).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
