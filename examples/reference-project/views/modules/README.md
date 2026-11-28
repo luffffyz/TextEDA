@@ -14,7 +14,7 @@ overview does not duplicate the internal circuit drawings.
 | `views/modules/charger-power.module-view.teda` | the drawing of `charger-power` (`design/sch/modules/charger-power.teda`), a placement study; local bounds 300 × 210 mm |
 | `views/modules/buck-5v.module-view.teda` | the drawing of `buck-5v` (`design/sch/modules/buck-5v.teda`), wired; local bounds 145 × 40 mm |
 | `views/modules/mcu-board.module-view.teda` | the drawing of `mcu-board` (`design/sch/modules/mcu-board.teda`), a placement study; local bounds 270 × 190 mm |
-| `views/templates/a2.sheet-template.teda` | A2 landscape sheet furniture — border, title block and note; size 594 × 420 mm |
+| `views/templates/a4.sheet-template.teda` | A4 landscape sheet furniture — border, title block and note; size 297 × 210 mm |
 | `views/main.view.teda` | the project's topology overview: module frames, selected module ports, project-net wires and the declared interconnect markers |
 
 ## The module drawings
@@ -40,8 +40,8 @@ placement-only drawing is legal; the readability checks report the nets that are
 
 ## The sheet template
 
-`views/templates/a2.sheet-template.teda` is headed `sheet_template a2` and declares
-`size [594,420]`. Everything in it is literal furniture: a border, a title block and a note. The
+`views/templates/a4.sheet-template.teda` is headed `sheet_template a4` and declares
+`size [297,210]`. Everything in it is literal furniture: a border, a title block and a note. The
 template says nothing about the project that uses it — no project metadata, no net names, no
 page-specific facts. A page that names the template takes the template's size as the page's own
 extent, so such a page declares no `size` of its own.

@@ -1,0 +1,23 @@
+version 0.19.0
+sheet_template a4
+
+size [297,210]
+
+# A4 landscape furniture for the project's topology overview. Everything here is
+# literal: a border, a title block and a note. The template says nothing about
+# this project's names or nets.
+
+rect
+  BORDER  [10.0,10.0]  [287.0,200.0]
+
+line
+  RULE_TOP     [10.0,25.0]   [287.0,25.0]
+  RULE_BOTTOM  [10.0,185.0]  [287.0,185.0]
+
+rect
+  TITLE_BOX  [217.0,185.0]  [287.0,200.0]
+
+text
+  TITLE   [20.0,18.0]   TextEDA reference project
+  REV     [225.0,192.0]  Rev A
+  NOTE    [20.0,192.0]  Topology overview: module frames and inter-module project nets.

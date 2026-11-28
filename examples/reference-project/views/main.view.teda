@@ -11,42 +11,42 @@ view main
 #
 # The root project owns the module bindings, nets and cross-PCB interconnects. This page only
 # chooses their block-diagram geometry and draws the advisory connections.
-template a2
+template a4
 
 module
-  M1  charger-power  [40.0,90.0]   [140.0,100.0]
-  M2  buck-5v        [230.0,90.0]  [120.0,100.0]
-  M3  mcu-board      [410.0,90.0]  [140.0,200.0]
+  M1  charger-power  [20.0,55.0]   [65.0,45.0]
+  M2  buck-5v        [105.0,55.0]  [55.0,45.0]
+  M3  mcu-board      [185.0,55.0]  [75.0,95.0]
 
 module_port
-  M1.GND      [110.0,190.0]
-  M1.SYS_OUT  [180.0,120.0]
-  M2.GND      [290.0,190.0]
-  M2.SYS_IN   [230.0,120.0]
-  M2.VOUT     [350.0,130.0]
-  M3.DC_IN    [410.0,130.0]
-  M3.GND      [410.0,240.0]
+  M1.GND      [52.5,100.0]
+  M1.SYS_OUT  [85.0,72.5]
+  M2.GND      [132.5,100.0]
+  M2.SYS_IN   [105.0,72.5]
+  M2.VOUT     [160.0,75.0]
+  M3.DC_IN    [185.0,75.0]
+  M3.GND      [212.5,150.0]
 
 interconnect
-  intconn1  M2.VOUT  M3.DC_IN  [380.0,130.0]  0
-  intconn2  M2.GND   M3.GND    [380.0,225.0]  90
+  intconn1  M2.VOUT  M3.DC_IN  [172.5,75.0]   0
+  intconn2  M2.GND   M3.GND    [172.5,130.0]  90
 
 junction
-  GND_J  [290.0,210.0]
+  GND_J  [140.0,130.0]
 
 wire
-  GND  GND_J  M3.GND  [380.0,210.0]  [380.0,240.0]
-  GND  M1.GND  GND_J  [110.0,210.0]
-  GND  M2.GND  GND_J  [290.0,210.0]
+  GND  GND_J  M3.GND  [172.5,130.0]  [172.5,160.0]  [212.5,160.0]
+  GND  M1.GND  GND_J  [52.5,130.0]
+  GND  M2.GND  GND_J  [132.5,130.0]
   SYS  M1.SYS_OUT  M2.SYS_IN
   VOUT  M2.VOUT  M3.DC_IN
 
 label
-  GND   [210.0,210.0]
-  SYS   [205.0,120.0]
-  VOUT  [365.0,130.0]
+  GND   [95.0,130.0]
+  SYS   [93.0,72.5]
+  VOUT  [165.0,75.0]
 
 text
-  [55.0,110.0]   M1 — charger-power
-  [245.0,110.0]  M2 — buck-5v
-  [425.0,110.0]  M3 — mcu-board
+  [22.0,45.0]   M1 - charger-power
+  [107.0,45.0]  M2 - buck-5v
+  [187.0,45.0]  M3 - mcu-board
