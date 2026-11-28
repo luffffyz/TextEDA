@@ -17,6 +17,7 @@ The schematic as the truth about the project: its module composition, flattening
 4. [0015](0015-flattening-and-the-net-set.md) — flattening, and what a net becomes.
 5. [0069](../03-project/0069-project-level-logical-root-and-physical-board-mapping.md) — the project-level logical root and physical ownership.
 6. [0082](0082-external-power-is-an-explicit-root-port-fact.md) — explicit root-port facts for off-board power.
+7. [0084](0084-project-nets-promise-voltage-module-ports-state-requirements.md) — project voltage promises and module port acceptance ranges.
 
 ## Records
 
@@ -28,3 +29,4 @@ The schematic as the truth about the project: its module composition, flattening
 | [ADR-0015](0015-flattening-and-the-net-set.md) | Flattening and the Net Set | Accepted | 2026-10-20 |
 | [ADR-0069](../03-project/0069-project-level-logical-root-and-physical-board-mapping.md) | One Project Logic Root, Physical PCB Implementations, and Project Views | Accepted | 2026-11-09 |
 | [ADR-0082](0082-external-power-is-an-explicit-root-port-fact.md) | External Power Is an Explicit Root Port Fact | Accepted | 2026-11-23 |
+| [ADR-0084](0084-project-nets-promise-voltage-module-ports-state-requirements.md) | Project Nets Promise Voltage; Module Ports State Requirements | Accepted | 2026-11-24 |

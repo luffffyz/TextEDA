@@ -531,14 +531,17 @@ export function analyzeProject(root: string): AnalyzeResult {
   });
   mainDiagnostics.push(...currents.diagnostics);
 
-  // One net, one window: the root and the module may not state it twice with different values.
+  // The root owns voltage promises; module requirements are compared against that single declaration.
   mainDiagnostics.push(
     ...checkConstraintAgreement({
       file: mainSource.file,
       schematic: mainIr,
       ...(mainLocate === undefined
         ? {}
-        : { locateConstraint: (index: number) => mainLocate(`/constraints/${index}`) }),
+        : {
+            locateConstraint: (index: number) => mainLocate(`/constraints/${index}`),
+            locatePortVoltageRequirement: (index: number) => mainLocate(`/port_voltage_requirements/${index}`),
+          }),
     }),
   );
 

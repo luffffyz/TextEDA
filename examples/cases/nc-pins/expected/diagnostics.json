@@ -28,5 +28,23 @@
     "severity": "warning",
     "file": "design/sch/modules/debug-header.teda",
     "line": 17
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/debug-header.teda",
+    "line": 17
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/debug-header.teda",
+    "line": 17
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/debug-header.teda",
+    "line": 17
   }
 ]

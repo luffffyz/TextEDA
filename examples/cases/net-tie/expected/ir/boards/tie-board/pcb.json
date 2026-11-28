@@ -30,7 +30,7 @@
     }
   ],
   "format": "0.14",
-  "ir_version": "0.23",
+  "ir_version": "0.24",
   "modules": [
     "M1"
   ],

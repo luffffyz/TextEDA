@@ -23,7 +23,7 @@ import { lex, type Cell, type Line } from "./lexer.ts";
 import { SourceFile, recordAll } from "./sources.ts";
 import type { SourceMap, Span } from "@texteda/ir/spans";
 import { resolveParamColumns } from "./params.ts";
-import { checkVersion, compareVersions, EXTERNAL_POWER_VERSION, typeRange, type VersionRange } from "./version.ts";
+import { checkVersion, compareVersions, EXTERNAL_POWER_VERSION, PORT_REQUIREMENTS_VERSION, parseVersion, typeRange, type VersionRange } from "./version.ts";
 import { byteCompare, naturalCompare, pinRefCompare } from "@texteda/ir/order";
 import { parseQuantity, parseQuantityRange } from "./quantities.ts";
 import { parseLengthNm } from "./units.ts";
@@ -244,6 +244,12 @@ interface RawConstraint {
   line: number;
   col: number;
 }
+interface RawPortVoltageRequirement {
+  port: string;
+  range: string;
+  line: number;
+  col: number;
+}
 
 interface RawBusMember {
   member: string;
@@ -324,6 +330,7 @@ export interface Document {
   modules: RawModule[];
   interconnects: RawInterconnect[];
   interconnectPins: RawInterconnectPin[];
+  requires: RawPortVoltageRequirement[];
 }
 
 export interface DocumentParseOptions {
@@ -392,12 +399,12 @@ class Diagnostics {
 
 /* ------------------------------------------------------------------ document parsing */
 
-/** Section name → whether it is known (static table). */
 const SECTION_NAMES: Record<string, true> = {
   instances: true,
   nets: true,
   ports: true,
   constraints: true,
+  requires: true,
 };
 const ROOT_SECTION_NAMES: Record<string, true> = {
   external_power: true,
@@ -438,6 +445,7 @@ export function parseSchematicDocument(text: string, options: DocumentParseOptio
   /** The UID column was introduced in language 0.9 (ADR-0010); older files keep name identity. */
   const uidAllowed = compareVersions(verdict.version, UID_VERSION) >= 0;
   const externalPowerAllowed = compareVersions(verdict.version, EXTERNAL_POWER_VERSION) >= 0;
+  const portRequirementsAllowed = compareVersions(verdict.version, PORT_REQUIREMENTS_VERSION) >= 0;
   /** A source UID already seen in this document, for the one-document duplicate check. */
   const uidRows = new Map<string, { line: number; col: number }>();
 
@@ -484,6 +492,7 @@ export function parseSchematicDocument(text: string, options: DocumentParseOptio
     nets: [],
     ports: [],
     constraints: [],
+    requires: [],
     buses: [],
     modules: [],
     interconnects: [],
@@ -582,6 +591,23 @@ export function parseSchematicDocument(text: string, options: DocumentParseOptio
       lastNetName = null;
       continue;
     }
+
+      if (head === "requires" && kind !== "module") {
+        diagnostics.add("error", "syntax.unknown-section", "the requires section is only allowed in a module", file, line.number, cells[0]!.col);
+        continue;
+      }
+      if (head === "requires" && !portRequirementsAllowed) {
+        diagnostics.add(
+          "error",
+          "format.unsupported-version",
+          "the requires section requires language 0.21",
+          file,
+          line.number,
+          cells[0]!.col,
+          { hint: "upgrade the module to version 0.21 or remove the requires section" },
+        );
+        continue;
+      }
 
     if (SECTION_NAMES[head] === true) {
       if (kind === "schematic" && head === "instances") {
@@ -920,6 +946,22 @@ export function parseSchematicDocument(text: string, options: DocumentParseOptio
           line: line.number,
           col: cells[0]!.col,
         });
+        continue;
+      }
+      case "requires": {
+        if (cells.length !== 3 || cells[0]!.text !== "voltage") {
+          diagnostics.add("error", "syntax.row-too-short", "a requires row must be written as voltage <port> <min>..<max>", file, line.number, cells[0]!.col);
+          continue;
+        }
+        const port = cells[1]!.text;
+        if (!PORT_ID_RE.test(port)) {
+          diagnostics.add("error", "syntax.invalid-identifier", `invalid port_id: ${port}`, file, line.number, cells[1]!.col);
+        }
+        if (doc.requires.some((item) => item.port === port)) {
+          diagnostics.add("error", "value.duplicate-field", `duplicate voltage requirement for port: ${port}`, file, line.number, cells[1]!.col);
+          continue;
+        }
+        doc.requires.push({ port, range: cells[2]!.text, line: line.number, col: cells[1]!.col });
         continue;
       }
       case "bus": {
@@ -1656,8 +1698,52 @@ export function parseSchematic(text: string, options: SchematicParseOptions): Sc
     constraints.push(constraint);
     constraintSpans.push(boardDoc.source.span(raw.line, raw.col));
   }
+  const portVoltageRequirements: { module_instance_id: string; port_id: string; net: string; min_uv: number; max_uv: number; span: Span }[] = [];
   for (const module of moduleScopes) {
+    const version = parseVersion(module.scope.doc.version)!;
+    const hasPortRequirements = compareVersions(version, PORT_REQUIREMENTS_VERSION) >= 0;
+    for (const raw of module.scope.doc.requires) {
+      const localNet = module.scope.ports.get(raw.port);
+      if (localNet === undefined) {
+        diagnostics.add("error", "ref.unknown-port", `module ${module.instanceId} does not declare port ${raw.port}`, module.file, raw.line, raw.col);
+        continue;
+      }
+      if (localNet === NO_CONNECT) {
+        diagnostics.add("error", "ref.no-connect-port", `port ${module.instanceId}.${raw.port} is declared no_connect`, module.file, raw.line, raw.col);
+        continue;
+      }
+      const net = portBinding.get(module.instanceId)?.get(raw.port);
+      if (net === undefined) {
+        diagnostics.add("error", "ref.unbound-port", `port ${module.instanceId}.${raw.port} is not connected to a project net`, module.file, raw.line, raw.col);
+        continue;
+      }
+      const range = parseQuantityRange(raw.range, "voltage", { code: "value.invalid-value" });
+      if (!range.ok) {
+        diagnostics.add("error", "syntax.invalid-literal", `invalid value for voltage requirement: ${range.reason}`, module.file, raw.line, raw.col, { actual: raw.range });
+        continue;
+      }
+      portVoltageRequirements.push({
+        module_instance_id: module.instanceId,
+        port_id: raw.port,
+        net,
+        min_uv: range.min,
+        max_uv: range.max,
+        span: module.source.span(raw.line, raw.col),
+      });
+    }
     for (const raw of module.scope.doc.constraints) {
+      if (hasPortRequirements && raw.type === "voltage" && raw.args[0] !== undefined && [...module.scope.ports.values()].includes(raw.args[0])) {
+        diagnostics.add(
+          "error",
+          "net.constraint-on-port",
+          `module ${module.instanceId} declares a voltage window on port-bound net ${raw.args[0]}`,
+          module.file,
+          raw.line,
+          raw.col,
+          { hint: "move the interface acceptance window to requires and keep the project promise in the root constraints section" },
+        );
+        continue;
+      }
       const constraint = buildConstraint(raw, module.scope, resolver, diagnostics);
       if (constraint === null) continue;
       const flatten = (text: string): string => {
@@ -1671,6 +1757,7 @@ export function parseSchematic(text: string, options: SchematicParseOptions): Sc
       constraintSpans.push(module.source.span(raw.line, raw.col));
     }
   }
+  portVoltageRequirements.sort((a, b) => naturalCompare(a.module_instance_id, b.module_instance_id) || byteCompare(a.port_id, b.port_id));
 
   /* -------- assembly -------- */
 
@@ -1695,12 +1782,14 @@ export function parseSchematic(text: string, options: SchematicParseOptions): Sc
     ...(ports.length > 0 ? { ports } : {}),
     ...(externalPowerPorts.length > 0 ? { external_power_ports: externalPowerPorts } : {}),
     ...(constraints.length > 0 ? { constraints } : {}),
+    ...(portVoltageRequirements.length > 0 ? { port_voltage_requirements: portVoltageRequirements.map(({ span: _span, ...item }) => item) } : {}),
     ...(resolvedInterconnects.length > 0 ? { interconnects: resolvedInterconnects } : {}),
     ...(interconnectPins.length > 0 ? { interconnect_pins: interconnectPins } : {}),
   };
 
   // IR path → span (ADR-0004 D2). Build after canonical ordering so indices match the shard.
   const sources: SourceMap = new Map();
+  portVoltageRequirements.forEach((requirement, index) => sources.set(`/port_voltage_requirements/${index}`, requirement.span));
   recordAll(sources, "/instances", instances, (instance) => instanceOrigin.get(instance.id));
   recordAll(sources, "/nets", nets, (net) => netOrigin.get(net.id));
   recordAll(sources, "/ports", ports, (port) => portOrigin.get(port.id));

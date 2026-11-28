@@ -24,8 +24,26 @@
     "line": 5
   },
   {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/can-node.teda",
+    "line": 16
+  },
+  {
     "code": "net.pin-unassigned",
     "severity": "warning",
+    "file": "design/sch/modules/can-node.teda",
+    "line": 19
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/can-node.teda",
+    "line": 19
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
     "file": "design/sch/modules/can-node.teda",
     "line": 19
   }

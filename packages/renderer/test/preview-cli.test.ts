@@ -60,7 +60,7 @@ describe("preview command", () => {
     expect(found.code).toBe(0);
   });
 
-  test("view: draws a project advisory page from its view file", () => {
+  test("view draws the project's topology overview from its view file", () => {
     const out = mkdtempSync(join(tmpdir(), "texteda-preview-test-"));
     const run = runPreview(["view", "main", "--out", out]);
     expect(run.stderr).toBe("");
@@ -69,11 +69,9 @@ describe("preview command", () => {
     expect(files).toHaveLength(1);
     const svg = readFileSync(files[0]!, "utf8");
     expect(svg).toContain("<title>main/main</title>");
-    // The composed page carries the module drawings' own identities: each module's local
-    // designators, not the project's flattened `M2.` prefix.
-    expect(svg).toContain("<title>C1</title>");
-    expect(svg).toContain("<title>U1</title>");
-    expect(svg).toContain("<title>GND</title>");
+    expect(svg).toContain("<title>M1 — charger-power</title>");
+    expect(svg).toContain("<title>M2 — buck-5v</title>");
+    expect(svg).toContain("<title>M3 — mcu-board</title>");
   });
 
   test("view without a view file: report it clearly and exit non-zero", () => {

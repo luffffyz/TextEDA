@@ -66,12 +66,11 @@ export interface VersionRange {
  *
  * The language has one version number (ADR-0002): every `.teda` file declares the version of the
  * language it was written against, and it is the same for all description types. It is the `0.x`
- * line the whole language moves on while the surface is still open (ADR-0002 D2): `0.20` is the
- * current global MINOR, and `1.0` is a milestone reached by a decision, not a counter.
+ * line the whole language moves on (ADR-0002 D2): 0.21 is current, and `1.0` is a milestone reached by a decision, not a counter.
  *
  * It is also the upper bound every description type accepts — there is no per-type ceiling.
  */
-export const SUPPORTED_LANGUAGE: LanguageVersion = { major: 0, minor: 20, patch: 0 };
+export const SUPPORTED_LANGUAGE: LanguageVersion = { major: 0, minor: 21, patch: 0 };
 /** Coordinate tuples became one cell in language 0.11 (ADR-0065 D5). */
 export const TUPLE_VERSION: LanguageVersion = { major: 0, minor: 11, patch: 0 };
 /** A rating row may name its two terminals in language 0.15 (ADR-0026 D4). */
@@ -100,6 +99,8 @@ export const PART_POLARITY_VERSION: LanguageVersion = { major: 0, minor: 18, pat
 export const PCB_CURRENT_RULE_VERSION: LanguageVersion = { major: 0, minor: 19, patch: 0 };
 /** Explicit root external-power entries arrived in language 0.20 (F77). */
 export const EXTERNAL_POWER_VERSION: LanguageVersion = { major: 0, minor: 20, patch: 0 };
+/** Module port voltage requirements arrived in language 0.21 (ADR-0084). */
+export const PORT_REQUIREMENTS_VERSION: LanguageVersion = { major: 0, minor: 21, patch: 0 };
 
 /** Every description type this implementation reads. */
 export type DescriptionType =

@@ -1,4 +1,4 @@
-version 0.20.0
+version 0.21.0
 schematic main
 
 # The project's one logical root (ADR-0069 D1). All component facts live in the reusable
@@ -44,11 +44,12 @@ external_power
   DC_IN
 
 constraints
-  voltage  GND   0V..0V
-  voltage  SYS   9V..19.8V
-  voltage  VBAT  9V..12.6V
-  voltage  VOUT  4.5V..5.5V
-  voltage  V3V3  3.0V..3.6V
+  voltage  ADAPTER_P  0V..19V
+  voltage  GND        0V..0V
+  voltage  SYS        9V..19.8V
+  voltage  VBAT       9V..12.6V
+  voltage  VOUT       4.5V..5.5V
+  voltage  V3V3       3.0V..3.6V
 
 # TODO(F88): review rail VBAT maximum current 3A; add a reviewed PCB rules current row with min_width and source before enabling.
 # TODO(F88): review rail VOUT maximum current 3A; add a reviewed PCB rules current row with min_width and source before enabling.

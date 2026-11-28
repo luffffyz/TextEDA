@@ -16,5 +16,185 @@
     "severity": "warning",
     "file": "design/sch/main.teda",
     "line": 5
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 20
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 20
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 21
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 21
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 22
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 22
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 23
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 23
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 24
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 24
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 25
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 25
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 26
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 26
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 27
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 27
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 28
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 28
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 29
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 29
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 30
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 30
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 31
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 31
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 32
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 32
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 33
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 33
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 34
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/sensor-hub.teda",
+    "line": 34
   }
 ]

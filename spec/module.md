@@ -57,7 +57,7 @@ module buck-5v
 ## 2. Sections
 
 ```
-version 0.14.0
+version 0.21.0
 module buck-5v
 
 instances
@@ -85,10 +85,11 @@ ports
   VOUT    VOUT
 
 constraints
-  voltage  SYS   9V..19.8V
-  voltage  VOUT  4.85V..5.15V
-  voltage  VFB   1.203V..1.239V
-  current  VOUT  3A
+  voltage  VFB  1.203V..1.239V
+
+requires
+  voltage  SYS_IN  9V..19.8V
+  voltage  VOUT    4.85V..5.15V
 ```
 
 | Section | Content | Note |
@@ -96,7 +97,16 @@ constraints
 | `instances` | `<refdes> [uid] <component_id> [params…]` | The **only** place components are placed in the whole project (`teda.md` §6) |
 | `nets` | `<net>: <pin refs>…` | Pin refs resolve in the **module's own** namespace (`U1.BOOT` is this module's U1) |
 | `ports` | `<port name> <net inside the module>` | The module's interface, see §3 |
-| `constraints` | `<kind> <net> <value>` | Applies to the module's own nets |
+| `constraints` | `<kind> <net> <value>` | Applies to private module nets or component pins |
+| `requires` | `voltage <port> <min>..<max>` | Voltage acceptance window for a module port |
+
+For language 0.21 and later, `requires` declares an acceptable voltage range for an exposed port;
+it does not promise what the project net delivers. The project root declares that promise in
+`constraints`. The root window must fit fully within every bound module port's accepted range.
+An omitted root window produces `net.port-voltage-unknown` (note); a window outside the accepted
+range produces `net.port-voltage-requirement` (error). From 0.21, module `constraints voltage` is valid
+for private nets only; port-bound nets use `requires` and the root's promise. Earlier language versions
+retain their previous constraint behavior ([ADR-0084](../docs/adr/04-schematic/0084-project-nets-promise-voltage-module-ports-state-requirements.md)).
 
 - A module has **no** `bus` section, **no** `pages` section, and **no** `modules` section: a module
   cannot contain another module (the hierarchy is one level deep, `docs/backlog.md` F13).
@@ -129,6 +139,14 @@ Each line of the `ports` section is `<port name> <net inside the module>`:
 
 A port **creates no connection** (same meaning as the root `ports` section, `teda.md` §7.4): it
 only gives an outward name to a net that already exists inside the module.
+The module-only `requires` section states the acceptable voltage window of an interface port. Its
+row is `voltage <port_id> <min>..<max>`; the port must be declared and connected. A module's
+requirement is not a promise about the project net. The root owns that project's voltage window
+(`teda.md` §7.3); the root window must fit entirely inside every bound module port's acceptable
+window. If the root has no voltage window, the checker reports that the requirement could not be
+compared. A voltage constraint on a module net exported through a port is invalid in language
+0.21 and later; use `requires` for the port's acceptance window. Module-private net windows remain
+in `constraints`.
 
 **What a port is consumed by** — and who owns each fact:
 

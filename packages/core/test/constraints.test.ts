@@ -83,3 +83,59 @@ describe("one net, one window", () => {
     expect(diagnostics[0]!.message).toContain("net VOUT states its current limit (3A) 2 times");
   });
 });
+
+describe("module port voltage requirements", () => {
+  const requirement = {
+    module_instance_id: "M1",
+    port_id: "VIN",
+    net: "VOUT",
+    min_uv: 4_500_000,
+    max_uv: 5_500_000,
+  };
+
+  test("accepts a project promise fully contained by the port range", () => {
+    const diagnostics = checkConstraintAgreement({
+      file: "design/sch/main.teda",
+      schematic: {
+        ...board([VOLTAGE("VOUT", 4_750_000, 5_250_000)]),
+        port_voltage_requirements: [requirement],
+      },
+    });
+    expect(diagnostics).toEqual([]);
+  });
+
+  test("accepts equality at both requirement boundaries", () => {
+    const diagnostics = checkConstraintAgreement({
+      file: "design/sch/main.teda",
+      schematic: {
+        ...board([VOLTAGE("VOUT", 4_500_000, 5_500_000)]),
+        port_voltage_requirements: [requirement],
+      },
+    });
+    expect(diagnostics).toEqual([]);
+  });
+
+  test("reports an absent project promise as unknown at the requirement source", () => {
+    const diagnostics = checkConstraintAgreement({
+      file: "design/sch/main.teda",
+      schematic: { ...board([]), port_voltage_requirements: [requirement] },
+      locatePortVoltageRequirement: () => ({ file: "design/sch/modules/input.teda", line: 12, col: 11 }),
+    });
+    expect(diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["net.port-voltage-unknown"]);
+    expect(diagnostics[0]!.severity).toBe("note");
+    expect(diagnostics[0]!.location).toEqual({ file: "design/sch/modules/input.teda", line: 12, col: 11 });
+  });
+
+  test("rejects partial overlap and points to both requirement and project promise", () => {
+    const diagnostics = checkConstraintAgreement({
+      file: "design/sch/main.teda",
+      schematic: { ...board([VOLTAGE("VOUT", 4_000_000, 5_000_000)]), port_voltage_requirements: [requirement] },
+      locateConstraint: () => ({ file: "design/sch/main.teda", line: 8, col: 3 }),
+      locatePortVoltageRequirement: () => ({ file: "design/sch/modules/input.teda", line: 12, col: 11 }),
+    });
+    expect(diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["net.port-voltage-requirement"]);
+    expect(diagnostics[0]!.severity).toBe("error");
+    expect(diagnostics[0]!.location?.file).toBe("design/sch/modules/input.teda");
+    expect(diagnostics[0]!.related?.[0]?.file).toBe("design/sch/main.teda");
+  });
+});

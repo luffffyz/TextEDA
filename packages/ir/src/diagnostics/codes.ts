@@ -870,6 +870,27 @@ export const DIAGNOSTIC_CODES = {
     hint: "Keep one declaration: a fact with two homes is two files to edit",
     spec: ["spec/teda.md §7.3", "docs/adr/10-process/0041-documentation-has-one-authority-per-fact.md D1"],
   },
+  "net.port-voltage-requirement": {
+    domain: "net",
+    severity: "error",
+    summary: "A project voltage window does not satisfy a module port requirement",
+    hint: "keep the project window fully within the module's accepted range",
+    spec: ["spec/teda.md §7.3", "spec/module.md §2", "docs/adr/04-schematic/0084-project-nets-promise-voltage-module-ports-state-requirements.md"],
+  },
+  "net.port-voltage-unknown": {
+    domain: "net",
+    severity: "note",
+    summary: "A module port voltage requirement has no project voltage window to check",
+    hint: "declare the project's voltage window in the root constraints section",
+    spec: ["spec/teda.md §7.3", "spec/module.md §2", "docs/adr/04-schematic/0084-project-nets-promise-voltage-module-ports-state-requirements.md"],
+  },
+  "net.constraint-on-port": {
+    domain: "net",
+    severity: "error",
+    summary: "A module declares a voltage window on a port-bound net",
+    hint: "use requires for the module interface and constraints for the project promise",
+    spec: ["spec/teda.md §7.3", "spec/module.md §2", "docs/adr/04-schematic/0084-project-nets-promise-voltage-module-ports-state-requirements.md"],
+  },
   "net.port-in-two-nets": {
     domain: "net",
     severity: "error",

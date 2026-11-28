@@ -100,9 +100,9 @@ describe("check exit codes", () => {
     const result = run(["check", "examples/reference-project"]);
     expect(result.code).toBe(3);
     expect(result.stderr).toMatch(/\d+ notes/);
-    expect(result.stderr).toContain("Not fully checked: 29 of 83 instances were compared with a declared window.");
+    expect(result.stderr).toContain("Not fully checked: 25 of 83 instances were compared with a declared window.");
     expect(result.stderr).toContain(
-      "Not fully checked: 7 of 27 resistive instances were compared with a power limit.",
+      "Not fully checked: 6 of 27 resistive instances were compared with a power limit.",
     );
   });
 
@@ -120,8 +120,8 @@ describe("check exit codes", () => {
     };
     expect(report.status).toBe("incomplete");
     expect(report.noteCount).toBeGreaterThan(0);
-    expect(report.coverage?.stress).toEqual({ compared: 29, total: 83 });
-    expect(report.coverage?.dissipation).toEqual({ compared: 7, total: 27 });
+    expect(report.coverage?.stress).toEqual({ compared: 25, total: 83 });
+    expect(report.coverage?.dissipation).toEqual({ compared: 6, total: 27 });
     expect(report.coverage?.current).toEqual({ compared: 1, total: 3 });
   });
 
@@ -163,7 +163,7 @@ describe("check exit codes", () => {
       const module = join(project, "design/sch/modules/charger-power.teda");
       writeFileSync(
         module,
-        readFileSync(module, "utf8").replace("current  J1.1       2A", "current  J1.1       5A"),
+        readFileSync(module, "utf8").replace(/current\s+J1\.1\s+2A/, "current  J1.1  5A"),
       );
       const result = run(["check", project, "--json"]);
       const report = JSON.parse(result.stdout) as {
@@ -187,15 +187,13 @@ describe("check exit codes", () => {
     expect(report.diagnostics.some((d) => d.code === "design.current-exceeded")).toBe(false);
   });
 
-  test("a window the root and the module both state is reported once, with both places", () => {
+  test("the reference project keeps root voltage promises separate from module requirements", () => {
     const result = run(["check", "examples/reference-project", "--json"]);
     const report = JSON.parse(result.stdout) as {
-      diagnostics: { code: string; severity: string; message: string }[];
+      diagnostics: { code: string }[];
     };
-    const duplicates = report.diagnostics.filter((d) => d.code === "net.constraint-duplicate");
-    expect(duplicates.length).toBe(3);
-    expect(duplicates.every((d) => d.severity === "note")).toBe(true);
-    expect(duplicates.some((d) => d.message.includes("net VOUT states its window (4.5V..5.5V) 2 times"))).toBe(true);
+    expect(report.diagnostics.some((d) => d.code === "net.constraint-duplicate")).toBe(false);
+    expect(report.diagnostics.some((d) => d.code.startsWith("net.port-voltage-"))).toBe(false);
   });
 
   test("the reference project's pages have no text on top of each other", () => {

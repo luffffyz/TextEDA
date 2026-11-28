@@ -470,8 +470,7 @@ constraints
 
 `<op>` 为 `<`、`<=`、`>`、`>=`。区间 `a..b` 为闭区间。
 
-**约束是设计的承诺，检查器拿它去比事实**（[ADR-0026](../docs/adr/07-devices/0026-a-part-states-its-own-ratings.md)）：`voltage` 声明的是**绝对电位**的窗口，同一个文件里的所有 `voltage` 处在**同一个参考帧**里，帧的原点由设计自己声明——`voltage GND 0V..0V`。工具**不假设**叫 `GND` 的 net 就是 0V：分地或隔离电源有多种参考，猜出来的比较比不比较更糟。
-
+**根 `voltage` 是项目 net 的承诺窗口**：绝对电位的参考帧由设计自己声明，工具不假设 `GND` 为 0V。根对一个项目 net 只声明一次窗口；它是该 net 唯一用于器件应力检查的电压窗口。模块私有 net 的 `voltage` 约束由模块声明。
 **电压应力是"哪两个脚之间"的差**，取两端各自窗口的极值。**哪两个脚**由额定值自己说：件在 `ratings` 行里点名它的两个端子（§6.4 的五列形式），端子对是**有序的**，顺序按角色的约定写（`from` / `to` 分别是哪一端）；`symmetric` 角色两种极性都算，顺序不影响结果。
 
 | 角色方向 | 应力 | 什么时候受应力 |
@@ -531,7 +530,11 @@ constraints
 
 `power` 约束的**主语必须是引脚**（`M1.R1.1`）：耗散属于器件实例，不属于 net；写 net 的 `power` 约束当前不参与任何比较，也不报错（net 的功率预算还没有语义）。
 
-**一条 net 只说一次窗口**：根与模块各写一遍同一个 net 的窗口时（模块的局部 net 被端口并进项目 net），两条声明就撞在一起了。值相同是**一个事实两个家**——改一次电压要改两个文件，漏改一个没人说得清——报 `net.constraint-duplicate`（note，两处位置都指出来）；值不同是**设计自相矛盾**——同一个 net 说了两个不同的窗口——报 `net.constraint-conflict`（error）。两条都是 net 自己的事，不进 `design` 域。`power` 约束不在此列：同一个引脚写多条 `power` 是合法的（取最紧的那条，[ADR-0026](../docs/adr/07-devices/0026-a-part-states-its-own-ratings.md) D11）。窗口冲突时，电压比较**不挑**其中一条当窗口——那个 net 的窗口按未知处理（计入 `design.stress-unknown`），因为设计自己说了两个互相矛盾的话。
+**模块端口要求与项目承诺是不同事实**：模块在 `requires` 段写 `voltage <port> <min>..<max>`，表示该接口可接受的闭区间。项目根的 `constraints voltage <net>` 是该项目网唯一的电压承诺窗口，必须完全落在每个已绑定模块端口的可接受窗口内；部分重叠不算满足。没有根窗口时报 `net.port-voltage-unknown`（note），承诺越出可接受范围时报 `net.port-voltage-requirement`（error）。IR 将要求保存在 `port_voltage_requirements`，不把它当作 net 窗口或器件应力窗口（[ADR-0084](../docs/adr/04-schematic/0084-project-nets-promise-voltage-module-ports-state-requirements.md)）。
+
+语言 0.21 及以上，模块 `constraints voltage` 不得声明端口绑定网的窗口；报 `net.constraint-on-port`（error），改用 `requires`。模块私有网仍由模块 `constraints` 声明电压窗口。语言 0.20 及更早文件保留当时的约束合并与重复诊断语义（[ADR-0084](../docs/adr/04-schematic/0084-project-nets-promise-voltage-module-ports-state-requirements.md)）。
+
+`power` 约束不在此列：同一个引脚写多条 `power` 是合法的（取最紧的那条，[ADR-0026](../docs/adr/07-devices/0026-a-part-states-its-own-ratings.md) D11）。根 net 的窗口缺失时，电压应力比较仍按未知处理（计入 `design.stress-unknown`）。
 
 **Schematic `current` constraints are pin-only**：`current <pin> <max>` is a requirement on one component pin. The part's capability comes from its own `ratings` (`kind: part`: `rated_current`, a fact) or the generic instance row's `rated_current` column (a requirement; [ADR-0026](../docs/adr/07-devices/0026-a-part-states-its-own-ratings.md) D16). A net subject is not accepted here: a rail's stated maximum current and minimum trace width belong to PCB `rules current` (see `spec/pcb.md` §4.10 and [ADR-0081](../docs/adr/05-pcb/0081-rail-current-is-a-pcb-rule.md)). The checker compares the pin requirement with the part's rating, but does not derive a rail current or branch allocation.
 
@@ -723,7 +726,7 @@ Diagnostics use the format `file:line:col: <severity> <code>: <message>`; `--jso
 1. 段顺序固定：
    - schematic（根）：`modules`、`nets`、`ports`、`external_power`、`constraints`、`interconnects`、`interconnect_pins`
    - component：`params`、`pins`
-   - module：见 `spec/module.md` §2（`instances`、`nets`、`ports`、`constraints`）
+   - module：见 `spec/module.md` §2（`instances`、`nets`、`ports`、`constraints`、`requires`）
    - pcb：见 `spec/pcb.md` §6.1（`modules`、`stackup`、`outline`、`place`、`connect`、`trace`、`via`、`zone`、`keepout`、`rules`、`silk`、`physical_only`、`deviation`）
    - footprint：`pads`、`graphics`；标量顺序与行的排序见 `spec/footprint.md` §8
    - symbol：`pins`、`body`；标量顺序与行的排序见 `spec/symbol.md` §8
@@ -756,7 +759,7 @@ Diagnostics use the format `file:line:col: <severity> <code>: <message>`; `--jso
 
 `version` 为 `MAJOR.MINOR[.PATCH]`，三位各自无前导零。**PATCH 位可省略，省略即 0**：`0.6` 与 `0.6.0` 是同一个版本，IR 里只存一种写法（`0.6`）。
 
-**语言只有一个版本号。** 每个 `.teda` 文件声明的是**语言**的版本，不是它那一种描述类型的版本——所有描述类型共用这一个号（决策见 [ADR-0002](../docs/adr/01-language/0002-one-language-version-number.md) D2）。`project.toml` 的 `format` 是同一个号，IR 的 `format` 字段记的也是它。当前语言版本是 **0.20.0**。
+**语言只有一个版本号。** 每个 `.teda` 文件声明的是**语言**的版本，不是它那一种描述类型的版本——所有描述类型共用这一个号（决策见 [ADR-0002](../docs/adr/01-language/0002-one-language-version-number.md) D2）。`project.toml` 的 `format` 是同一个号，IR 的 `format` 字段记的也是它。当前语言版本是 **0.21.0**。
 
 各描述类型接受的**下界**是当前 reader 仍支持的最早表面形态；它可以晚于类型的历史引入版本。上界对所有描述类型都是同一个——语言当前版本。
 
@@ -818,6 +821,12 @@ PATCH 位不参与判定（见 §12.1 的硬规则）。
 ### 12.4 版本沿革
 
 语言的每次版本变化在这里留一条，最新的在前。每条写明改了什么，并指向决定它的那份记录。
+
+#### 0.21.0 — Project voltage promises and module-port requirements（2026-11-25）
+
+- [ADR-0084](../docs/adr/04-schematic/0084-project-nets-promise-voltage-module-ports-state-requirements.md): the project root owns each net's promised voltage window; modules may declare acceptable voltage windows for bound ports with `requires voltage <port> <min>..<max>`. From language 0.21, module voltage constraints are invalid on port-bound nets; private-net constraints remain valid.
+- **IR contract to `v0.24`** (`v0.23` remains unchanged): schematic shards may carry `port_voltage_requirements`, associating each bound module port with its project net.
+- **Migration**: existing files retain their previous interpretation. To use port requirements, declare language `0.21`, move module voltage rows for exported nets to `requires` keyed by port, and keep the project promise in the root's voltage constraint. A requirement without a root promise cannot be compared.
 
 #### 0.20.0 — Explicit external power entries（2026-11-23）
 

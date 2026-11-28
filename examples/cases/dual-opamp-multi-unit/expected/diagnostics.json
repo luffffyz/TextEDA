@@ -22,5 +22,17 @@
     "severity": "warning",
     "file": "design/sch/main.teda",
     "line": 6
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/multi-unit.teda",
+    "line": 9
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/multi-unit.teda",
+    "line": 9
   }
 ]

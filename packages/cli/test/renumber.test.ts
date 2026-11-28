@@ -219,7 +219,7 @@ describe("renumber mapping and references", () => {
     const moduleFile = join(root, "design/sch/modules/mcu-board.teda");
     writeFileSync(
       moduleFile,
-      read(moduleFile).replace("constraints\n", "constraints\n  power    R1.1    2mW\n"),
+      read(moduleFile).replace("ports\n", "constraints\n  power    R1.1    2mW\n\nports\n"),
     );
     const result = run(["renumber", root, "mcu-board", "--mapping", mappingFile(["mcu-board/R1 R9"]), "--apply"]);
     expect(result.code).toBe(0);
@@ -255,7 +255,7 @@ describe("renumber mapping and references", () => {
     const moduleFile = join(root, "design/sch/modules/buck-5v.teda");
     writeFileSync(
       moduleFile,
-      read(moduleFile).replace("ports\n  GND     GND", "ports\n  C1      BOOT\n  GND     GND"),
+      read(moduleFile).replace(/ports\n([ \t]*GND\s+GND)/, "ports\n  C1      BOOT\n$1"),
     );
     const rootFile = join(root, "design/sch/main.teda");
     writeFileSync(

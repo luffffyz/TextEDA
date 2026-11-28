@@ -276,3 +276,52 @@ describe("module and interconnect diagnostics", () => {
     ]);
   });
 });
+
+describe("module port voltage requirements", () => {
+  test("binds requires rows to project nets as distinct IR facts", () => {
+    const module = moduleText
+      .replace("version 0.14.0", "version 0.21.0")
+      .replace("constraints\n  voltage  VCC  3.0V..3.6V", "requires\n  voltage  VCC_OUT  3.0V..3.6V");
+    const project = projectText
+      .replace("version 0.14.0", "version 0.21.0")
+      .replace("\ninterconnects\n", "\nconstraints\n  voltage  VCC  3.0V..3.6V\n\ninterconnects\n");
+    const result = parse(project, [moduleSource("power", module)]);
+    expect(result.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
+    expect(result.ir!.constraints).toEqual([{ type: "voltage", subject: "VCC", min_uv: 3_000_000, max_uv: 3_600_000 }]);
+    expect(result.ir!.port_voltage_requirements).toEqual([
+      {
+        module_instance_id: "M1",
+        port_id: "VCC_OUT",
+        net: "VCC",
+        min_uv: 3_000_000,
+        max_uv: 3_600_000,
+      },
+      {
+        module_instance_id: "M2",
+        port_id: "VCC_OUT",
+        net: "VCC",
+        min_uv: 3_000_000,
+        max_uv: 3_600_000,
+      },
+    ]);
+  });
+
+  test("rejects requires below language 0.21", () => {
+    const text = moduleText
+      .replace("version 0.14.0", "version 0.20.0")
+      .replace("constraints\n  voltage  VCC  3.0V..3.6V", "requires\n  voltage  VCC_OUT  3.0V..3.6V");
+    const parsed = parseSchematicDocument(text, { file: "design/sch/modules/power.teda", kind: "module" });
+    expect(parsed.diagnostics.map((diagnostic) => diagnostic.code)).toContain("format.unsupported-version");
+  });
+
+  test("rejects a port-bound module promise but keeps private-net constraints", () => {
+    const module = moduleText
+      .replace("version 0.14.0", "version 0.21.0")
+      .replace("voltage  VCC  3.0V..3.6V", "voltage  VCC  3.0V..3.6V\n  voltage  IN   0V..1V");
+    const project = projectText.replace("version 0.14.0", "version 0.21.0");
+    const result = parse(project, [moduleSource("power", module)]);
+    expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain("net.constraint-on-port");
+    expect(result.ir!.constraints).toContainEqual({ type: "voltage", subject: "M1.IN", min_uv: 0, max_uv: 1_000_000 });
+    expect(result.ir!.constraints).not.toContainEqual({ type: "voltage", subject: "VCC", min_uv: 3_000_000, max_uv: 3_600_000 });
+  });
+});

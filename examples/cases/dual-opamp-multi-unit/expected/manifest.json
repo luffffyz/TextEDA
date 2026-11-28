@@ -1,56 +1,56 @@
 {
-  "ir_version": "0.23",
+  "ir_version": "0.24",
   "shards": [
     {
       "path": "boards/multi-unit/pcb.json",
-      "sha256": "cee70f738aa7c49a962491f1ff38d9db892d0454fd6a8e2685819a11c131e647",
+      "sha256": "cf77e8e01cffeb7c4010112e6ef4e457cd0e0d18c3a174f90905fd0c57792ff6",
       "normative": true
     },
     {
       "path": "components/opa2333.json",
-      "sha256": "b7309c4af257b77460b7870313b5b1461e78f57624981a6f8f7ef800ac626bc0",
+      "sha256": "04a61cda6374fc70ce95927154fc3efcc6d86a5af7334201254f736f0b2800f7",
       "normative": true
     },
     {
       "path": "components/res-10k-0402.json",
-      "sha256": "d9347e86164c74eaffa02c8e464bb7782db7183e4718951e45813ff90af9425b",
+      "sha256": "9b604567295844aefa260ae441efc3585c48bea183aa15c78fe94ff8eb0834df",
       "normative": true
     },
     {
       "path": "components/res-22k1-0402.json",
-      "sha256": "014947ab9d45d460ec488d136576ef7827a6fe9c0233a47f910be0d08f7f0759",
+      "sha256": "393a0ac5657bcc892f08285898c145c44ae4406535347ae21d2043d3999da611",
       "normative": true
     },
     {
       "path": "footprints/chip/chip-0402.json",
-      "sha256": "f883cccaa7d61974878afddf7bebf04c8c74d9e655b2f30fa7b94cb1bd62e60b",
+      "sha256": "d1969e8a36771d689028823e9e532103978bba6ee98b5eabcb89282f92aa4080",
       "normative": true
     },
     {
       "path": "footprints/soic/soic-8.json",
-      "sha256": "e7a19b4d69c6b19bc9899154af16f0e3f59a48571976c7192e7078ec37c4ef2b",
+      "sha256": "3d3412837823b494ee3e35e638cb60b7698a9f44b39154ed33a36f5845d54938",
       "normative": true
     },
     {
       "path": "project.json",
-      "sha256": "67f37c5c1a6806d5efde8ea430cb088fca71f1674db46317db5103dcd2e5648a",
+      "sha256": "4adfeb598d5c1bbfa5062ec496f3f5ba4862083b8c09cb31f30b88303e1eea64",
       "normative": true
     },
     {
       "path": "project/schematic.json",
-      "sha256": "9fd4440a2390c71d15e6ddee1dd95114a92c71f556c4b58320efa9b8db42f52e",
+      "sha256": "0167dcf2f8674cab2d9c763461c4c319dbdfbb215ab87fc8e4ea47d3f76c261f",
       "normative": true
     },
     {
       "path": "symbols/analog/opa2333.json",
-      "sha256": "8b61b10a029f2dd4500fe66942d229a5913f966e5b16853f26572b310c708ab7",
+      "sha256": "3d06f2983df9fc383887ac349d94749dd0d8f882cf92603a8b97aadbe0b97cc7",
       "normative": true
     },
     {
       "path": "symbols/passives/r.json",
-      "sha256": "7cef5e58ea5cd1bea4f1a05a5b09f54d349fc1c4ad3ca24fe95b4f0ff65c24aa",
+      "sha256": "386f55e4ef1944d5fff6918cdf73de3f7616cf40e52d550b967e3921aec5c6b8",
       "normative": true
     }
   ],
-  "source_hash": "2c2862e93c9dbce4712d0370051584abd94d44b6303e42f407af3f2afd63701a"
+  "source_hash": "f1e3b3f0f5517f7ef1b1772fd41494287d156cf185aad34285c8f7949b6f45d9"
 }

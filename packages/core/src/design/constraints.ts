@@ -18,8 +18,9 @@ import type { Schematic } from "@texteda/ir/schematic";
 export interface ConstraintFacts {
   readonly file: string;
   readonly schematic: Schematic;
-  /** Where a constraint was written (ADR-0004 D1: the IR carries no line numbers). */
+  /** Source locations for module-port requirements and constraint declarations. */
   readonly locateConstraint?: (index: number) => DiagnosticLocation | undefined;
+  readonly locatePortVoltageRequirement?: (index: number) => DiagnosticLocation | undefined;
 }
 
 /** One declaration, with the index it has in the IR. */
@@ -102,6 +103,36 @@ export function checkConstraintAgreement(facts: ConstraintFacts): Diagnostic[] {
       data: { subject, kind: group.kind, declarations: declarations.length },
     });
   }
+
+  const voltageConstraints = (facts.schematic.constraints ?? []).flatMap((constraint, index) =>
+    constraint.type === "voltage" ? [{ constraint, index }] : [],
+  );
+  (facts.schematic.port_voltage_requirements ?? []).forEach((requirement, index) => {
+    const promise = voltageConstraints.find(({ constraint }) => constraint.subject === requirement.net);
+    const location = facts.locatePortVoltageRequirement?.(index) ?? { file: facts.file, line: 1, col: 1 };
+    const promiseLocation = promise === undefined ? undefined : facts.locateConstraint?.(promise.index);
+    if (promise === undefined) {
+      diagnostics.push({
+        code: "net.port-voltage-unknown",
+        severity: "note",
+        message: `module port ${requirement.module_instance_id}.${requirement.port_id} requires ${volts(requirement.min_uv)}..${volts(requirement.max_uv)} on net ${requirement.net}, but the project does not state a voltage window`,
+        hint: "declare the project's voltage window in the root constraints section",
+        location,
+        data: { subject: requirement.net, module_instance_id: requirement.module_instance_id, port_id: requirement.port_id },
+      });
+      return;
+    }
+    if (promise.constraint.min_uv >= requirement.min_uv && promise.constraint.max_uv <= requirement.max_uv) return;
+    diagnostics.push({
+      code: "net.port-voltage-requirement",
+      severity: "error",
+      message: `project window ${volts(promise.constraint.min_uv)}..${volts(promise.constraint.max_uv)} on net ${requirement.net} is outside module port ${requirement.module_instance_id}.${requirement.port_id}'s accepted range ${volts(requirement.min_uv)}..${volts(requirement.max_uv)}`,
+      hint: "keep the project window fully within the module's accepted range",
+      location,
+      ...(promiseLocation === undefined ? {} : { related: [promiseLocation] }),
+      data: { subject: requirement.net, module_instance_id: requirement.module_instance_id, port_id: requirement.port_id },
+    });
+  });
 
   return diagnostics;
 }

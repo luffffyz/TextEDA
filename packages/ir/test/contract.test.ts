@@ -56,4 +56,18 @@ describe("IR contract fixtures", () => {
       expect(validate(kind, shard).ok).toBe(false);
     }
   });
+
+  test("schematic accepts separate module port voltage requirements", () => {
+    const shard = JSON.parse(readFileSync(join(fixtureRoot, "valid/schematic/charger-buck.json"), "utf8"));
+    shard.port_voltage_requirements = [{
+      module_instance_id: "M2",
+      port_id: "SYS_IN",
+      net: "SYS",
+      min_uv: 9_000_000,
+      max_uv: 19_800_000,
+    }];
+    expect(validate("schematic", shard)).toEqual({ ok: true, errors: [] });
+    delete shard.port_voltage_requirements[0].port_id;
+    expect(validate("schematic", shard).ok).toBe(false);
+  });
 });

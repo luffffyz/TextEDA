@@ -16,5 +16,11 @@
     "severity": "warning",
     "file": "design/sch/main.teda",
     "line": 11
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/switch-stage.teda",
+    "line": 15
   }
 ]

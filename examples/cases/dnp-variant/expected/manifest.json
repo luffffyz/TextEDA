@@ -1,36 +1,36 @@
 {
-  "ir_version": "0.23",
+  "ir_version": "0.24",
   "shards": [
     {
       "path": "boards/dnp-variant/pcb.json",
-      "sha256": "429d64794ccb512f9183e4c9f7932a8a178f6280bf7d06a6a73427d82681ce5a",
+      "sha256": "b1256e4e8b22bd8967d303a6e38eff58a2509a33a599c73037094e2e342e1479",
       "normative": true
     },
     {
       "path": "components/res-thick-0402.json",
-      "sha256": "bc20249e71c923d74194f3b67945064da8d67065d2d872963bdc0f1c29494fea",
+      "sha256": "e9722afe191e8a4ba3334150ac98aa34454a7987af31e06e9c9be534d491bbcf",
       "normative": true
     },
     {
       "path": "footprints/chip/chip-0402.json",
-      "sha256": "f883cccaa7d61974878afddf7bebf04c8c74d9e655b2f30fa7b94cb1bd62e60b",
+      "sha256": "d1969e8a36771d689028823e9e532103978bba6ee98b5eabcb89282f92aa4080",
       "normative": true
     },
     {
       "path": "project.json",
-      "sha256": "07365784df032486c93800d3a9a82cd2eb3fc46eb2e2ccc612b654f6d0f0a9b3",
+      "sha256": "726c1e0776c8f99f3670835867819c54358194e81538157d36e1edd65305fb29",
       "normative": true
     },
     {
       "path": "project/schematic.json",
-      "sha256": "15a91a07dd94131db839727d6cc061af925507a764d1a87515ac702b38816ac0",
+      "sha256": "f83932ccde4ef3d4ef93eb245e8ee4d3dc70691d1b0d5f72025dd38bc703fea8",
       "normative": true
     },
     {
       "path": "symbols/passives/r.json",
-      "sha256": "a5cfce0821be30dcd6c68f084555bf3c19b19741ec0ef18d2e6e0cd54f16221b",
+      "sha256": "c94369d5e93ac4e791582d95ee717faff692203d468b64224a94b3ac75078912",
       "normative": true
     }
   ],
-  "source_hash": "3af53253129c99ce8c40648acc009d6178ebdb4462eacb96c825ef2f6246039a"
+  "source_hash": "d7a8c3a78904331b2fb756b72ad4d50daa171d21719bdb9a9d2d2698f12afd51"
 }

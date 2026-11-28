@@ -16,5 +16,11 @@
     "severity": "warning",
     "file": "design/sch/main.teda",
     "line": 15
+  },
+  {
+    "code": "net.power-undriven",
+    "severity": "note",
+    "file": "design/sch/modules/tie-board.teda",
+    "line": 17
   }
 ]

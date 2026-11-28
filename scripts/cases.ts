@@ -16,7 +16,7 @@
 //
 // `--update` rewrites the three. Everything else is read-only: a case that changes without its
 // expectation changing is a regression, and that is the whole point.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Diagnostic } from "@texteda/ir/diagnostics";
@@ -137,8 +137,13 @@ function runCase(id: string, update: boolean): CaseResult {
   const netlistBytes = schematic === undefined ? "" : formatNetlist(toNetlist(schematic));
 
   if (update) {
-    rmSync(join(expected, "ir"), { recursive: true, force: true });
-    mkdirSync(join(expected, "ir"), { recursive: true });
+    const irDir = join(expected, "ir");
+    const pinned = existsSync(irDir) ? filesUnder(irDir) : [];
+    const stale = pinned.filter((path) => !shards.has(path));
+    if (stale.length > 0) {
+      return { id, problems: [`expected/ir contains stale shards; remove them before --update: ${stale.join(", ")}`] };
+    }
+    mkdirSync(irDir, { recursive: true });
     for (const [path, bytes] of shards) {
       const target = join(expected, "ir", path);
       mkdirSync(dirname(target), { recursive: true });

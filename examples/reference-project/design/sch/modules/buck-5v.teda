@@ -1,4 +1,4 @@
-version 0.19.0
+version 0.21.0
 module buck-5v
 
 # The TPS5430 5V/3A buck (datasheet SLVS632 Figure 7-1): 12V in, 5V out, 3A.
@@ -27,9 +27,11 @@ nets
 
 # The module's interface: the board merges these nets into its own.
 ports
-  GND     GND
-  SYS_IN  SYS
-  VOUT    VOUT
+  GND       GND
+  SYS_IN    SYS
+  VOUT      VOUT
+  requires
+  voltage   SYS_IN  9V..19.8V
 
 constraints
   voltage  VFB  1.203V..1.239V

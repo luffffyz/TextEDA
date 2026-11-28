@@ -1,61 +1,61 @@
 {
-  "ir_version": "0.23",
+  "ir_version": "0.24",
   "shards": [
     {
       "path": "boards/sensor-hub/pcb.json",
-      "sha256": "3cdba6065dd9946d8c30ef5cbeeb545ab9830327482a8d08b6ca437f93a904df",
+      "sha256": "9a7e728abcebd5cd1f0f0fc9f1dd7871a2ea28454df8050b0be62212bb1b029b",
       "normative": true
     },
     {
       "path": "components/cap-mlcc-0402.json",
-      "sha256": "bb7a084cd4a03f8f7cb07927b2f1aeb1fbabd74db78bf44a8ca5cf8d4f3a17b0",
+      "sha256": "3c12e2d7be0b5e8eafe972be01a1531d8d36acea687ba221000b2345de5b2bf9",
       "normative": true
     },
     {
       "path": "components/ntc-103at.json",
-      "sha256": "37cf5fd2f8b404989db146be423c95f4590c42170fc198cdcb0ac448cc349e4b",
+      "sha256": "61733e9f06f503bc1fd5044abc6d5fdfa784921385a7c6d4310f77473b859104",
       "normative": true
     },
     {
       "path": "components/res-thick-0402.json",
-      "sha256": "bc20249e71c923d74194f3b67945064da8d67065d2d872963bdc0f1c29494fea",
+      "sha256": "e9722afe191e8a4ba3334150ac98aa34454a7987af31e06e9c9be534d491bbcf",
       "normative": true
     },
     {
       "path": "footprints/chip/chip-0402.json",
-      "sha256": "f883cccaa7d61974878afddf7bebf04c8c74d9e655b2f30fa7b94cb1bd62e60b",
+      "sha256": "d1969e8a36771d689028823e9e532103978bba6ee98b5eabcb89282f92aa4080",
       "normative": true
     },
     {
       "path": "footprints/chip/chip-0603.json",
-      "sha256": "2f929d92c81a6207cd496b2ab2fd42beae0a8511e6be35617b494741fea5dbdb",
+      "sha256": "0e66ae2f753939c1e3bc89179cb4aba34895799073ce8a892574be6a368eb496",
       "normative": true
     },
     {
       "path": "project.json",
-      "sha256": "cdf22905890ba18f6df55efc7ffbc3e909b939dea1bfb5b49e76bb013e287aff",
+      "sha256": "1361b81138796fb9e2100fa3ca67d150a55c98be3856f5c00d695625c0faf73a",
       "normative": true
     },
     {
       "path": "project/schematic.json",
-      "sha256": "ea4c2c083c850898b11a12a4095652d65fa6e0a02d94dce17bcd323adb8b0244",
+      "sha256": "323c4e86899ec90f366edbb436f469ee103ca925aa3955a9005c047976a6358a",
       "normative": true
     },
     {
       "path": "symbols/passives/c.json",
-      "sha256": "c246a7cbf0de25ce41953a52456114c174fb8993bb1018729dcf82d42ba9d0a9",
+      "sha256": "78f175300631e1ea32df6d877e702e2314720e3af8c4a226010e4f00a51c9419",
       "normative": true
     },
     {
       "path": "symbols/passives/r.json",
-      "sha256": "a5cfce0821be30dcd6c68f084555bf3c19b19741ec0ef18d2e6e0cd54f16221b",
+      "sha256": "c94369d5e93ac4e791582d95ee717faff692203d468b64224a94b3ac75078912",
       "normative": true
     },
     {
       "path": "symbols/sensors/thermistor.json",
-      "sha256": "6edcffed3b6c8796417da75081435d2e3c41e6c26816f2d73b1a8936ca0413ed",
+      "sha256": "b6eda65ab25c4c059e1f053e93cd637bf2686d895c16e4b0f5b718e2a7adbdf7",
       "normative": true
     }
   ],
-  "source_hash": "819c2ac65c90d80089000aed212f2e31299410f371faa760393832587257ece9"
+  "source_hash": "4969b962705c13df9226d3b40b328be60352e6039a5c9c4dbc78d4c8ea867ba1"
 }

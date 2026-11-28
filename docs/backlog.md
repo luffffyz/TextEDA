@@ -1387,58 +1387,20 @@ partial. The JSON payload carries the same status. The host tool's `ok` is true 
 
 ## F79. A net's window has two homes: which one is the fact?
 
-**Status**: Proposed (2026-11-16). The rule that the two must agree landed; which one survives is
-not decided.
+**Status**: Done (2026-11-24). The project root owns the voltage promise; module ports own their
+acceptable ranges. See [ADR-0084](adr/04-schematic/0084-project-nets-promise-voltage-module-ports-state-requirements.md),
+`spec/teda.md` §7.3 and `spec/module.md` §2.
 
-**Current state**: the reference project declares four windows twice. The shape is always the
-same: **the module declares a window on its own local net, and the root declares a window on the
-project net that the module's port merges into**. After flattening, the module's local net name
-is rewritten to the project net name, so the IR carries two rows of the same kind, with the same
-subject and the same values — indistinguishable except by the source span.
+The root promise must fit fully within each bound port requirement. Missing promises produce a
+note, not a pass; out-of-range promises are errors. Language 0.21 rejects duplicate module voltage
+constraints on port-bound nets, while older files retain their previous merge behavior. The
+reference project uses the distinct facts and reports no duplicate voltage windows.
 
-| Project net | The root says | The module says | They meet because |
-|---|---|---|---|
-| `GND` | `voltage GND 0V..0V` (`design/sch/main.teda:44`) | `voltage GND 0V..0V` (`design/sch/modules/mcu-board.teda:63`) | the module's port `GND` lands on the root's `GND` (`design/sch/main.teda:22`) |
-| `VOUT` | `voltage VOUT 4.5V..5.5V` (`design/sch/main.teda:47`) | `voltage VIN_5V 4.5V..5.5V` (`design/sch/modules/mcu-board.teda:62`) | the module's port `DC_IN` (local `VIN_5V`) lands on the root's `VOUT` (`design/sch/main.teda:29`) |
-| `V3V3` | `voltage V3V3 3.0V..3.6V` (`design/sch/main.teda:48`) | `voltage V3V3 3.0V..3.6V` (`design/sch/modules/mcu-board.teda:64`) | the module's port `VOUT_3V3` lands on the root's `V3V3` (`design/sch/main.teda:27`) |
-| `V3V3` | `current V3V3 300mA` (`design/sch/main.teda:51`) | `current V3V3 300mA` (`design/sch/modules/mcu-board.teda:65`) | the same port |
+**Acceptance**: IR v0.24 carries module port requirements separately; parser, checker, contract
+tests, and the reference project cover containment, unknown promises, and out-of-range promises.
 
-The rule landed on 2026-11-16: two declarations that disagree are `net.constraint-conflict`
-(error), two that agree are `net.constraint-duplicate` (note), with both places named. The
-reference project reports its four duplicates and 0 conflicts.
-
-**Why it matters**: the rule catches the *miss* — if one of the two files is edited and the other
-is not, the disagreement is now an error. It does not remove the *cost*: two files, two edits,
-one of which says what the other says. And one of the four pairs is not even the same fact: the
-module's `VIN_5V 4.5V..5.5V` is **what its input rail must be** (a requirement), while the root's
-`VOUT 4.5V..5.5V` is **what the project rail delivers** (a promise). The language has one
-constraint kind for both, so the two land on the same net with the same numbers and no way to
-tell them apart — which is also what F42's item 4 (a range-valued rating, and a requirement
-against a promise) would have to fix.
-
-**To do**: decide where a net's window lives.
-
-1. **Root only.** The root declares every project net's window; a module declares only the
-   windows of nets it keeps to itself. The mcu-board then says nothing about the rail it accepts,
-   and a reader of the module alone does not know its input window.
-2. **Module only, for exposed nets.** Each module declares the rails it owns. A net with two
-   owners (`VOUT` is the buck's output and the mcu-board's input) then needs an owner rule, and
-   the project's own view of the rail disappears.
-3. **Both, with the rule as it is.** The cost stays; the miss is caught. This is today's state.
-
-Whichever is chosen, the reference project is edited to match and the specification says where a
-net's window is declared — today it says neither.
-
-**Acceptance**:
-
-- The reference project reports no `net.constraint-duplicate`, or the duplicates are the answer
-  and the specification says so.
-- The specification says where a net's window is declared, and a module that states one is either
-  right or an error.
-
-**Note**: this is the second half of the fifth note of the 2026-11-16 design-method review
-(`docs/reviews/2026-11-16-design-method-r1.md`); the rule that the two must agree is already
-there.
+**Note**: this resolves the second half of the fifth note of the 2026-11-16 design-method review
+(`docs/reviews/2026-11-16-design-method-r1.md`).
 
 ---
 

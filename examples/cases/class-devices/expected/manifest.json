@@ -1,91 +1,91 @@
 {
-  "ir_version": "0.23",
+  "ir_version": "0.24",
   "shards": [
     {
       "path": "boards/adapter-front/pcb.json",
-      "sha256": "12ac07167097057e5bce2bf16f952f6dded8a71a7b789e1b7fd55e392f366c1a",
+      "sha256": "3b4d96f5b4cef4f2d2727570eea46f89628abff0e4595fd4ea1bd0ae46afd4a1",
       "normative": true
     },
     {
       "path": "boards/adapter-front/procurement.json",
-      "sha256": "355595e10af0d547394a94affe55f99ac50d9915e623f53aadc50a8ee71c6bc7",
+      "sha256": "8d85125daf42ef4bb8a2e83aacfe76d54b214bdf8b4b3cc257cc2beb831cde77",
       "normative": true
     },
     {
       "path": "components/cap-mlcc-0402.json",
-      "sha256": "bb7a084cd4a03f8f7cb07927b2f1aeb1fbabd74db78bf44a8ca5cf8d4f3a17b0",
+      "sha256": "3c12e2d7be0b5e8eafe972be01a1531d8d36acea687ba221000b2345de5b2bf9",
       "normative": true
     },
     {
       "path": "components/dc-005-a200.json",
-      "sha256": "d079441d891033f9bdd7a532d19010cbc62b6729638229da7f0b09ea567589c4",
+      "sha256": "ee3fc7614b0afe1f29e2b230641144d01e1ed3d3cedba6f21cb4ca7a97291be6",
       "normative": true
     },
     {
       "path": "components/dc-jack-th.json",
-      "sha256": "02510b26084836293052b2d97511d974e9c44804288feaec8a2be3289cb8915f",
+      "sha256": "7a1df4a03a0fc604ff14012272553fb5409fd41870ba403790ee0ab99e53a698",
       "normative": true
     },
     {
       "path": "components/led-indicator-0603.json",
-      "sha256": "d489bf98b61c3e70300e6b7cf5d3c4384e291d2333deb8395dd4f6f77168e113",
+      "sha256": "c94d2c4ca6627fa3819bfb54e01b3ede009ee49763b23c3076273b152de14267",
       "normative": true
     },
     {
       "path": "components/ltst-c190gkt.json",
-      "sha256": "a1a7e4b5c17bee1d3eaa944b3c07122c7ea3fd98cea81a8e3448ebe0c9bda7a6",
+      "sha256": "fd6d4e2cf5036dc97a9b478c8d88813d49019ef81fa316f6bee3dea7c6e9b4d1",
       "normative": true
     },
     {
       "path": "components/res-thick-0402.json",
-      "sha256": "bc20249e71c923d74194f3b67945064da8d67065d2d872963bdc0f1c29494fea",
+      "sha256": "e9722afe191e8a4ba3334150ac98aa34454a7987af31e06e9c9be534d491bbcf",
       "normative": true
     },
     {
       "path": "footprints/chip/chip-0402.json",
-      "sha256": "f883cccaa7d61974878afddf7bebf04c8c74d9e655b2f30fa7b94cb1bd62e60b",
+      "sha256": "d1969e8a36771d689028823e9e532103978bba6ee98b5eabcb89282f92aa4080",
       "normative": true
     },
     {
       "path": "footprints/chip/chip-0603.json",
-      "sha256": "2f929d92c81a6207cd496b2ab2fd42beae0a8511e6be35617b494741fea5dbdb",
+      "sha256": "0e66ae2f753939c1e3bc89179cb4aba34895799073ce8a892574be6a368eb496",
       "normative": true
     },
     {
       "path": "footprints/connector/dc-jack-th.json",
-      "sha256": "b0ffaaeecc29ee29d13709fdf3d68f225559a7cd07e4caa55e0983ef42a71af7",
+      "sha256": "deb724e9300de7c64eb544f6fc156503a19080367f228f140b1961cc31b28398",
       "normative": true
     },
     {
       "path": "project.json",
-      "sha256": "a0e00918adfc0b76a2c15a7c5a6890cd739aa18af2a3733966e6022971a09f3c",
+      "sha256": "854ae94c59a26dff71f2fa99c0fdacf6fbbb6f51b2df66c3c3d321322189d476",
       "normative": true
     },
     {
       "path": "project/schematic.json",
-      "sha256": "dab1f542c46c733c078bfdb5e90c1fd278b0ce224b936aab2b941ad17ac04804",
+      "sha256": "698115d08c87a289f06eb8f3934082780854479d024315dc39fd0bd9fb602eb2",
       "normative": true
     },
     {
       "path": "symbols/connectors/dc-jack-th.json",
-      "sha256": "0e862b4cb4ef6e28195f7c8946acc5a153b3cf96053d021c4f5a1aad8a8ffedc",
+      "sha256": "74c2d96925d09933f0033667b716f2501100b651248d8b9ebe91dcf8beb3ba7d",
       "normative": true
     },
     {
       "path": "symbols/indicators/led.json",
-      "sha256": "3311433ea89eb44871f7708258c76c0217354497b5331c46542c01e8aee93c59",
+      "sha256": "ce460901855f75d1226f1528a78173a6b72c6c71d477b80cf0d78302c2048284",
       "normative": true
     },
     {
       "path": "symbols/passives/c.json",
-      "sha256": "fec4448950614554abf934fbf969f3a2cd67aacd41a9def35fa423fdc74aa4bd",
+      "sha256": "df9e2b0fc2a993c5d34c76a8f125de061d093c27c6d8abd81de39f20c2f9786d",
       "normative": true
     },
     {
       "path": "symbols/passives/r.json",
-      "sha256": "803168e87d457f0f72f2add4c545f8931dcdfec8eeaf10fee1b0cffa904e5415",
+      "sha256": "12dfefa2adba8822b4bf4e7c47015e4c3069c652ae8253b5d5e6940b0a5ab115",
       "normative": true
     }
   ],
-  "source_hash": "e702180397911708e26f28d3ee78b8415733f4092ca2fee55a5136945561bf9b"
+  "source_hash": "66a2af0f1c0ec8139a2b71ac28735f0f523f1e0a313de62b7c2759314127819e"
 }

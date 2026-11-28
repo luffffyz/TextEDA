@@ -1,66 +1,66 @@
 {
-  "ir_version": "0.23",
+  "ir_version": "0.24",
   "shards": [
     {
       "path": "boards/switch-stage/pcb.json",
-      "sha256": "be6307d857fdb2110e28bbe9fa4fe0d2ecab79d628e782bd6edfd6c3de6c6906",
+      "sha256": "7675af1e130f6cdf02c8f46eb8e1176562de129afa460baa8edc228599cc6a83",
       "normative": true
     },
     {
       "path": "components/d-1n4148w.json",
-      "sha256": "f69bc081eb27c326394c200e04a92c56d7bd5b16dff6575d2ba395bdb6178f9c",
+      "sha256": "3d238564105104d1b11fa3a0097511189f4c44be3d834146c8794bb45c403fce",
       "normative": true
     },
     {
       "path": "components/irf540n.json",
-      "sha256": "bde74469c03078fead113b89d1eed2fa77bc733c7f7ada64731a1b5f340dc985",
+      "sha256": "fef4a5466aad40ca22a99f906c6a0a00ec6709c9d8849f4a9f57ea73ef576e3a",
       "normative": true
     },
     {
       "path": "components/tps7a2033pdbvr.json",
-      "sha256": "b1005dd650ce87ea62f301bc80f690fb3d2a1db9b9d60ef3445c3fc658d18369",
+      "sha256": "f681b04cffbcf85a74fa91e5fcd53d422429b2b2ee1bfec323698479e36c197a",
       "normative": true
     },
     {
       "path": "footprints/sod/sod-123.json",
-      "sha256": "7e4770627a9d315aa6814dd2b8d972878f4ce91ae9e11c1fb60256c4f0740740",
+      "sha256": "6acf242aed7e206ca4a9b6beab6d44502ae2a89378c85bbfb0bea576778d7e7c",
       "normative": true
     },
     {
       "path": "footprints/sot/sot-23-5.json",
-      "sha256": "6c6740d3a7bb60c65ef76bde5147f82cb50fdd3b16fe86b6a94bf6ce20decb23",
+      "sha256": "47d24a18332b93e27de04d04d39029f18057cbc454f1fd0f1dbbfb7cafe2cddb",
       "normative": true
     },
     {
       "path": "footprints/to220/to-220-3.json",
-      "sha256": "65dab86ca452649d4f93519dc211f963e2f362665269c665ab62ca76e8430b92",
+      "sha256": "68d62799f7fe3df28c2ce8d158ec4d3a5e88fcdeaec42796fbad1356cd2cca0b",
       "normative": true
     },
     {
       "path": "project.json",
-      "sha256": "65e7eb72c214bb898fb4f2150f8d972f154723726ec3dd879c578de2cdac4d00",
+      "sha256": "ab4bffec75d8a5c28e14f7bb37a8cc4e35f51c4863a15ffc546bb20cc8e3589d",
       "normative": true
     },
     {
       "path": "project/schematic.json",
-      "sha256": "08de51572c3ce33c676e4aca87889533e68ceb600a65e65844a882e032c1c5fb",
+      "sha256": "45f3a1eb47b254b1bc39be2c923f6f30d428c3b0207748b1cbe69a98d13d5caa",
       "normative": true
     },
     {
       "path": "symbols/diodes/diode-2.json",
-      "sha256": "5e398921e1de12950e1c2bb30b77ca82f6785a2f309eb306176937401b4dc013",
+      "sha256": "70f66696f067e9a86e6c608b493adccee97141f0e05f3b7189b6badaf37df910",
       "normative": true
     },
     {
       "path": "symbols/regulators/ldo-sot23-5.json",
-      "sha256": "c7f4c395c482c58620ad63dee9418cce9e7386686b1b362c05425267ed7bf77a",
+      "sha256": "dfd375ce150858599a3e12ad5dd00c03d7eac5df13e835a0580bf8bdacdeca68",
       "normative": true
     },
     {
       "path": "symbols/transistors/nmos-3.json",
-      "sha256": "19257cf0b457255015f066e6b8b2274a995b08a2492d23000c8435050e46be3f",
+      "sha256": "4d55f4b5ae52985a2054cac0b2e2d998d6e112150185db57e0ce5831e606a417",
       "normative": true
     }
   ],
-  "source_hash": "0346081af859117acb6da9061005fa1cc36b59db283ccbcb60592490b8c7617d"
+  "source_hash": "b820b56c5fdc9c050a3d2108a1f9bba4eab5aea06ef69b7b037a8cf71f20b3a0"
 }

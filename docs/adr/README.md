@@ -10,7 +10,7 @@ One flat counter, handed out in the order the records are written, starting at
 `0001`. A number names one record and nothing else: what a record is about is said by
 its folder, not by its number. A number is **never changed and never reused** — a link
 to `ADR-0006` names the same decision forever — so a new record takes the next free
-number and disturbs nothing that already exists. The next free number is `0084`.
+number and disturbs nothing that already exists. The next free number is `0085`.
 The sequence is not contiguous; gaps are normal.
 
 ## Retired
@@ -123,6 +123,7 @@ These are entry points, not exhaustive ownership lists. Follow each record's `Re
 | [ADR-0014](04-schematic/0014-connectivity-has-one-authority.md) | Connectivity Has One Authority; Reverse Engineering Is an Import, Not a Mode | Accepted | 2026-10-22 |
 | [ADR-0015](04-schematic/0015-flattening-and-the-net-set.md) | Flattening and the Net Set | Accepted | 2026-10-20 |
 | [ADR-0082](04-schematic/0082-external-power-is-an-explicit-root-port-fact.md) | External Power Is an Explicit Root Port Fact | Accepted | 2026-11-23 |
+| [ADR-0084](04-schematic/0084-project-nets-promise-voltage-module-ports-state-requirements.md) | Project Nets Promise Voltage; Module Ports State Requirements | Accepted | 2026-11-24 |
 
 ## PCB
 
