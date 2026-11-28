@@ -140,7 +140,23 @@ describe("checkReadability", () => {
     expect(out[0]!.location).toEqual({ file: "views/p.view.teda", line: 1, col: 1 });
   });
 
-  test("a label on a net's wiring drawn on no page is not reported (the coverage check owns that gap)", () => {
+  test("a label on a pin is checked even when it is the only drawing of the net", () => {
+    const g = geometry({
+      texts: [
+        {
+          kind: "label",
+          text: "GND",
+          x_nm: 40 * MM,
+          y_nm: 5 * MM,
+          box: { min_x_nm: 40 * MM, min_y_nm: 4 * MM, max_x_nm: 45 * MM, max_y_nm: 6 * MM },
+          subject: "GND",
+        },
+      ],
+    });
+    expect(checkReadability(facts(view([], { label: [{ net: "GND", x_nm: 40 * MM, y_nm: 5 * MM }] }), g))).toEqual([]);
+  });
+
+  test("a floating label is reported even when it is the only drawing of the net", () => {
     const g = geometry({
       texts: [
         {
@@ -153,7 +169,8 @@ describe("checkReadability", () => {
         },
       ],
     });
-    expect(checkReadability(facts(view([], {}), g))).toEqual([]);
+    const out = checkReadability(facts(view([], { label: [{ net: "GND", x_nm: 20 * MM, y_nm: 30 * MM }] }), g));
+    expect(out.map((diagnostic) => diagnostic.code)).toEqual(["view.label-not-on-net"]);
   });
 
   test("a label on a pin of a member counts as on the net", () => {

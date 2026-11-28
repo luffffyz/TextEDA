@@ -626,27 +626,61 @@ export function checkViews(facts: ViewFacts): Diagnostic[] {
     }
     for (const [netId, graph] of drawingGraphs) {
       const net = nets.get(netId)!;
-      const missingMembers = net.members.filter((member) => {
-        const instance = member.slice(0, member.lastIndexOf("."));
-        return placedInstances.has(instance) && !graph.has(member);
-      });
+      const memberLabels = new Set<string>();
+      const componentOf = new Map<string, number>();
+      let componentCount = 0;
       const unseen = new Set(graph.keys());
-      let components = 0;
       while (unseen.size > 0) {
-        components += 1;
+        componentCount += 1;
         const pending = [unseen.values().next().value as string];
         while (pending.length > 0) {
           const endpoint = pending.pop()!;
           if (!unseen.delete(endpoint)) continue;
+          componentOf.set(endpoint, componentCount);
           for (const adjacent of graph.get(endpoint) ?? []) if (unseen.has(adjacent)) pending.push(adjacent);
         }
       }
+      const labelledComponents = new Set<number>();
+      if (geometry !== undefined) {
+        const netWires = (view.wire ?? []).filter((wire) => wire.net === netId);
+        const memberPins = new Map<string, Point>();
+        for (const member of net.members) {
+          const dot = member.lastIndexOf(".");
+          const pin = symbols.get(member.slice(0, dot))?.pins.get(member.slice(dot + 1));
+          if (pin !== undefined) memberPins.set(member, pin);
+        }
+        for (const label of view.label ?? []) {
+          if (label.net !== netId) continue;
+          const point = { x_nm: label.x_nm, y_nm: label.y_nm };
+          for (const wire of netWires) {
+            const path = wirePath(wire, symbols, endpointPoints);
+            if (path === null) continue;
+            if (!path.some((_, index) => index + 1 < path.length && pointOnSegment(point, path[index]!, path[index + 1]!))) continue;
+            for (const endpoint of [wire.from_pin, wire.to_pin]) {
+              const component = componentOf.get(endpoint);
+              if (component !== undefined) labelledComponents.add(component);
+            }
+          }
+          for (const [member, pin] of memberPins) {
+            if (Math.hypot(point.x_nm - pin.x_nm, point.y_nm - pin.y_nm) > ON_LINE_NM) continue;
+            memberLabels.add(member);
+            const component = componentOf.get(member);
+            if (component !== undefined) labelledComponents.add(component);
+          }
+        }
+      }
+      const missingMembers = net.members.filter((member) => {
+        const instance = member.slice(0, member.lastIndexOf("."));
+        return placedInstances.has(instance) && !graph.has(member) && !memberLabels.has(member);
+      });
+      const associated = componentCount > 1 && labelledComponents.size === componentCount;
+      const components = associated ? 1 : componentCount;
       if (components > 1 || missingMembers.length > 0) {
         diagnostics.push({
           code: "view.wire-disconnected",
           severity: "error",
           message: `print page ${view.page} draws net ${netId} as ${components} wire components${missingMembers.length > 0 ? ` and omits placed members ${missingMembers.join(", ")}` : ""}`,
-          hint: "connect the wire components and include every member placed on this page",
+          hint: "connect the wire components or place a valid same-net label on each component, and include every member placed on this page",
           location: at("/wire"),
           data: { page: view.page, net: netId, components, missing_members: missingMembers.join(",") },
         });

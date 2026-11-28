@@ -251,6 +251,83 @@ describe("project ↔ print page", () => {
     });
     expect(diagnostics.map((diagnostic) => diagnostic.code)).toContain("view.wire-disconnected");
   });
+  test("valid same-net labels associate each rendered wire component", () => {
+    const geometry = {
+      texts: [],
+      fields: [],
+      symbols: [
+        { instance_id: "R1", box: { min_x_nm: -1, min_y_nm: -1, max_x_nm: 1, max_y_nm: 1 }, pins: new Map([["1", { x_nm: 0, y_nm: 0 }]]) },
+        { instance_id: "R2", box: { min_x_nm: 9_999_999, min_y_nm: -1, max_x_nm: 10_000_001, max_y_nm: 1 }, pins: new Map([["1", { x_nm: 10_000_000, y_nm: 0 }]]) },
+      ],
+    } satisfies ReadabilityGeometry;
+    const result = checkViews({
+      file: "design/sch/main.teda",
+      schematic: projectSchematic,
+      pages: [{
+        ...page("labelled-split", {
+          place: [PLACE_R1, PLACE_R2],
+          wire: [WIRE("A", "R1.1", "R1.1"), WIRE("A", "R2.1", "R2.1")],
+          label: [{ net: "A", x_nm: 0, y_nm: 0 }, { net: "A", x_nm: 10_000_000, y_nm: 0 }],
+        }),
+        geometry,
+      }],
+    });
+    expect(result.filter((diagnostic) => diagnostic.code === "view.wire-disconnected")).toEqual([]);
+  });
+
+  test("a split net remains disconnected when a component label is missing or floating", () => {
+    const geometry = {
+      texts: [],
+      fields: [],
+      symbols: [
+        { instance_id: "R1", box: { min_x_nm: -1, min_y_nm: -1, max_x_nm: 1, max_y_nm: 1 }, pins: new Map([["1", { x_nm: 0, y_nm: 0 }]]) },
+        { instance_id: "R2", box: { min_x_nm: 9_999_999, min_y_nm: -1, max_x_nm: 10_000_001, max_y_nm: 1 }, pins: new Map([["1", { x_nm: 10_000_000, y_nm: 0 }]]) },
+      ],
+    } satisfies ReadabilityGeometry;
+    for (const label of [
+      [{ net: "A", x_nm: 0, y_nm: 0 }],
+      [{ net: "A", x_nm: 0, y_nm: 0 }, { net: "A", x_nm: 20_000_000, y_nm: 20_000_000 }],
+    ]) {
+      const result = checkViews({
+        file: "design/sch/main.teda",
+        schematic: projectSchematic,
+        pages: [{
+          ...page("unlabelled-split", {
+            place: [PLACE_R1, PLACE_R2],
+            wire: [WIRE("A", "R1.1", "R1.1"), WIRE("A", "R2.1", "R2.1")],
+            label,
+          }),
+          geometry,
+        }],
+      });
+      expect(result.map((diagnostic) => diagnostic.code)).toContain("view.wire-disconnected");
+    }
+  });
+
+  test("a pin-anchored label covers its placed member but a floating label does not", () => {
+    const geometry = {
+      texts: [],
+      fields: [],
+      symbols: [
+        { instance_id: "R1", box: { min_x_nm: -1, min_y_nm: -1, max_x_nm: 1, max_y_nm: 1 }, pins: new Map([["1", { x_nm: 0, y_nm: 0 }]]) },
+        { instance_id: "R2", box: { min_x_nm: 9_999_999, min_y_nm: -1, max_x_nm: 10_000_001, max_y_nm: 1 }, pins: new Map([["1", { x_nm: 10_000_000, y_nm: 0 }]]) },
+      ],
+    } satisfies ReadabilityGeometry;
+    const run = (x_nm: number) => checkViews({
+      file: "design/sch/main.teda",
+      schematic: projectSchematic,
+      pages: [{
+        ...page("label-coverage", {
+          place: [PLACE_R1, PLACE_R2],
+          wire: [WIRE("A", "R1.1", "R1.1")],
+          label: [{ net: "A", x_nm, y_nm: 0 }],
+        }),
+        geometry,
+      }],
+    }).find((diagnostic) => diagnostic.code === "view.wire-disconnected");
+    expect(run(10_000_000)).toBeUndefined();
+    expect(run(0)?.data).toMatchObject({ missing_members: "R2.1" });
+  });
   test("a drawn net must include every member placed on the page", () => {
     const diagnostics = checkViews({
       file: "design/sch/main.teda",

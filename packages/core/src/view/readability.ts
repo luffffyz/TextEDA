@@ -117,19 +117,18 @@ export function checkReadability(facts: ReadabilityFacts): Diagnostic[] {
   };
 
   /**
-   * Whether the page draws the net's wiring at all.
-   *
-   * A page that leaves a net's wiring out is a sketch, and `view.nets-not-drawn` already says so
-   * once for that net; repeating it for each of the net's labels would report the same gap in a
-   * louder voice. What this module owns is a *drawn* net whose label points somewhere else.
+   * A page's label is still checked when it is the only drawing of the net. Ports retain the
+   * existing wire-based trigger because their page-level endpoint semantics are wire-oriented.
    */
-  const drawnHere = (netId: string): boolean => wires.some((wire) => wire.net === netId);
+  const drawnHere = (netId: string, kind: "label" | "port"): boolean =>
+    wires.some((wire) => wire.net === netId) ||
+    (kind === "label" && (view.label ?? []).some((label) => label.net === netId));
 
   for (const text of geometry.texts) {
     if (text.kind === "text") continue;
     const netId = text.kind === "label" ? text.subject : portNet.get(text.subject ?? "");
     if (netId === undefined || !nets.has(netId)) continue; // an unknown net is the cross-check's finding
-    if (!drawnHere(netId)) continue;
+    if (!drawnHere(netId, text.kind)) continue;
     const offBy = distanceToNet(netId, { x_nm: text.x_nm, y_nm: text.y_nm });
     if (offBy <= ON_LINE_NM) continue;
     diagnostics.push({

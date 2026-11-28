@@ -173,15 +173,9 @@ Procedure:
      without ending there reports `view.wire-gap`;
    - put labels and ports on their own net (`view.label-not-on-net` /
      `view.port-not-on-net`);
-   - every member pin of every drawn net must be an endpoint of at least one wire row for that net;
-     a wire passing through a pin does not cover it. Endpoint coverage is necessary but not
-     sufficient: verify that each drawn net forms one connected geometric graph containing all
-     page-visible member pins and its intended port, if any. Build an explicit per-net
-     connectivity/edge table from the wire geometry, or inspect the rendered geometry to confirm
-     that all those endpoints belong to one component. Do not infer connection from shared net
-     names or proximity. Check both coverage and connectivity per net against the inventory: the
-     checker reports undrawn **nets** (`view.nets-not-drawn`), not missing member pins or
-     disconnected components.
+- Every page-visible member pin must be represented by a wire endpoint or by a same-net label anchored on that rendered pin. A wire passing through a pin does not cover it.
+- Draw a net as one connected wire graph when practical. To abbreviate a long route, split it into separate wire components and put a same-net label on every component that relies on the visual association; each label must sit on that component's wire or one of its member pins (`view.label-not-on-net`). A floating label cannot connect components or cover a member.
+- Check endpoint coverage and per-net connectivity against the inventory. Components without valid same-net labels remain disconnected (`view.wire-disconnected`); do not infer a connection from proximity, and remember that labels affect only the page drawing, never project connectivity.
 5. **Freeze.** The routed rows are source, not a cache. Do not regenerate them over manual
    adjustments; when the placement changes, re-route the affected nets by hand or with a
    deterministic generator and review the diff. If the human has edited a wire, reroute only on an

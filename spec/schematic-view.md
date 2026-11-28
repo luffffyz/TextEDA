@@ -291,7 +291,7 @@ wire
 - Wire geometry joins the resolved endpoint positions (pins, module ports, project ports, or junctions), in order through its bends. Endpoint identity is not a coordinate alias.
 - One `wire` row is one visual edge of a declared project net. Junctions are drawing-graph nodes, not project-net members, and do not change root connectivity.
 - Pin, module-port and project-port endpoints must agree with the root project net; junctions are page-local drawing nodes. Different nets cannot share a junction.
-- The page's drawing graph is checked for dangling endpoints, geometric gaps, disconnected required members, isolated junctions, and invalid junction degree. These checks concern drawing fidelity only; they do not change project connectivity. Geometric crossings between different nets do not connect them.
+The page's drawing graph is checked for dangling endpoints, geometric gaps, disconnected required members, isolated junctions, and invalid junction degree. Labels may visually join otherwise disconnected wire components only when each participating component has a same-net label geometrically anchored to that component or to one of its member pins (§6). A label does not join unlabelled components or cover an omitted placed member. These checks concern drawing fidelity only; they do not change project connectivity. Geometric crossings between different nets do not connect them.
 - With Review App Re-anchor wires disabled, moving or rotating a pin does not change endpoint identity or author-written bends; affected nets are stale until explicitly repaired with `view rewire`. When enabled, pin identity is retained and endpoints follow the existing re-anchor rule.
 - **只走 90 度**：每一段必须平行于坐标轴，违反即报 `view.wire-diagonal`（§9.2）。
 - **走线不得自交**：重锚若保形会使路径自交，则按既有规则重建并报告冲突（[ADR-0042](../docs/adr/09-view/0042-the-review-app-has-modes.md) D5、[ADR-0062](../docs/adr/09-view/0062-a-run-may-end-at-a-port.md)）。
@@ -322,9 +322,8 @@ label
 列：`<net> <point>`，`<point>` 是 `[x,y]`。
 
 - 标签画的就是 **net id 本身**，**不允许改写显示文字**。标签若能显示与 net id 不同的东西（比如 net 叫 `VDD`、标签写 `3.3V`），图上就会出现"看起来叫 3.3V 的网络"——人读图时会误判网络名。想要 `3.3V` 这个名字，就把 net 命名为 `3.3V`。
-- 标签位置必须落在**该 net 的某条走线上**，或落在**该 net 某个引脚的连接点**上；否则报 `view.label-not-on-net`（**警告**，不是错误：视图是给人看的图，位置偏了要提示，但不该让整张图不可用）。
-- 标签锚点是**自由**的（§2.1，[ADR-0074](../docs/adr/09-view/0074-the-lattice-binds-what-must-reach-each-other.md) D2）：它只要落在该 net 的走线或引脚上，不必落在晶格点上。
-- 同一个 net 可以有多个标签（例如一页上多处标 `GND`）。
+- A label anchor must lie on a wire of its declared net or on a rendered connection point of one of that net's members; otherwise emit `view.label-not-on-net` as a warning. A valid anchor may visually associate separately drawn portions of the same project net, but it does not join their wire endpoints or create project connectivity.
+- Same-net labels may be repeated. To abbreviate a long route, draw separate wire components and place a valid label on every component that relies on this visual association. A floating label is not a connection and cannot satisfy member coverage.
 
 ---
 
@@ -379,7 +378,7 @@ Validation has two scopes: syntax and page-local geometry are checked while read
 | `ref.unknown-junction` | A `wire` endpoint references a junction not declared on this page | Implemented (project checks) |
 | `view.wire-dangling-endpoint` | A wire endpoint has no corresponding pin, project-port, or junction anchor in the rendered geometry | Implemented (project checks and rendered geometry) |
 | `view.wire-gap` | Wire geometry passes through a declared junction of the same net without ending at that junction | Implemented (project checks and rendered geometry) |
-| `view.wire-disconnected` | Required pin/port nodes in this page's drawing of one project net are not in one connected component | Implemented (project checks) |
+| `view.wire-disconnected` | Required pin/port nodes in this page's drawing of one project net are not represented in one connected wire graph or by separate components each carrying a geometrically anchored same-net label | Implemented (project checks) |
 | `view.junction-isolated` | A declared junction is not used by a valid wire edge | Implemented (project checks) |
 | `view.endpoint-wrong-net` | A junction or page port is used by a wire for a different project net | Implemented (project checks) |
 | `view.module-unknown-instance` | A `module` or `module_place` row names an instance absent from the project root | Implemented (project checks) |
@@ -396,7 +395,7 @@ Module and project-port references are checked against the root and module defin
 | 码 | 触发 | 状态 |
 |---|---|---|
 | `view.nets-not-drawn` | A project net with at least two members has no wire or label on any project page. When pages exist, this is one advisory coverage warning with a count and up to ten net IDs; a project with no pages is valid and produces no view-coverage warning. | Implemented (project checks) |
-| `view.label-not-on-net` | 标签没落在该 net 的走线或引脚上（该 net 在本页**有画走线**时才判：整条 net 没画是 `view.nets-not-drawn` 的事，不逐标签重复） | 已实现（可读性检查，`packages/core/src/view/readability.ts`） |
+| `view.label-not-on-net` | A label is not on its net's wire or rendered member pin; labels are checked even on pages with no wire for that net, so a floating label cannot act as a visual connection | Implemented (readability check, `packages/core/src/view/readability.ts`) |
 | `view.port-not-on-net` | 端口符号没落在该 net 的走线或引脚上（同一前提） | 已实现（可读性检查，同上） |
 | `view.wire-crosses-symbol` | 走线穿过某个符号的本体（`AGENTS.md` §6 的可读性检查）；本体取符号**图形**的包围盒，不含文字字段 | 已实现（可读性检查，同上） |
 | `view.wire-diagonal` | 走线有一段**不平行于坐标轴**（§5）：整页横平竖直，唯一的斜线读不出来它的两端是什么关系 | 已实现（可读性检查，同上） |
